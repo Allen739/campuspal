@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { readFileSync } from 'node:fs'
 
+const worlds = readFileSync(new URL('./worlds.sql', import.meta.url), 'utf8')
 export function sqlite(file) {
   const db = new DatabaseSync(file)
   db.exec(`PRAGMA journal_mode=WAL;
@@ -37,6 +38,7 @@ export function sqlite(file) {
   // Each purchase keeps the original price. Gifts remain charged if a recipient leaves.
   db.exec('CREATE TABLE IF NOT EXISTS spending(uid INTEGER, price INTEGER)')
 
+  db.exec(worlds)
   // Serialize asynchronous handlers so other requests cannot observe partial changes.
   let last = Promise.resolve()
   function transaction(work) {
@@ -61,7 +63,7 @@ export function sqlite(file) {
 export async function postgres(pool) {
   const storage = new AsyncLocalStorage()
   const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8')
-  await pool.query(schema)
+  await pool.query(schema + worlds)
   const query = async (sql, args) => {
     let i = 0
     const text = sql.replaceAll('?', () => '$' + ++i)
@@ -75,6 +77,8 @@ export async function postgres(pool) {
         'closed',
         'until',
         'walking',
+        'started',
+        'focus',
         'total',
         'n',
         'meters',

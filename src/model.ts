@@ -54,6 +54,7 @@ export type Message = {
   expires: number
 }
 export type Snapshot = {
+  journey: import('./journey').Journey
   id: number
   revision: string
   typing: number[]

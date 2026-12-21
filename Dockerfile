@@ -11,7 +11,7 @@ COPY --from=build /app/dist ./dist
 COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY server/ ./server/
-COPY src/model.ts ./src/
+COPY src/model.ts src/journey.ts ./src/
 RUN mkdir /app/data && chown node:node /app/data
 USER node
 EXPOSE 8787
