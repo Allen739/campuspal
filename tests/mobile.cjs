@@ -70,11 +70,98 @@ async function account(page, join = false) {
   p = await setup(402, 874)
   await capture(p, 'welcome')
   const token = await account(p)
+  const daylight = async (page) => {
+    const day = page.getByRole('button', { name: 'Day map' })
+    if (await day.isVisible()) await click('Day map', page)
+  }
+  await daylight(p)
+  await capture(p, 'first')
+  await click('Explore worlds')
+  await see('Your atlas')
+  await capture(p, 'atlas')
+  await click('Preview Neon Crossing')
+  await see('14 sparks to unlock')
+  await click('Back to atlas')
+  await click('Close')
+  await click('Focus')
+  await capture(p, 'focus')
+  await click('Start 15-second breather')
+  await see('Keep timer running')
+  await click('Keep timer running')
+  now += 16000
+  await p.reload()
+  await see('You')
+  await daylight(p)
+  await click('Focus')
+  await click('Collect 1 spark')
+  await see('New world unlocked!')
+  await capture(p, 'reward')
+  await click('Visit Baobab Bay')
+  await capture(p, 'bay')
+  await click('Focus')
+  await click('Start 5 min focus')
+  await see('Keep timer running')
+  now += 301000
+  await p.reload()
+  await see('You')
+  await daylight(p)
+  await click('Focus')
+  await click('Collect 2 sparks')
+  await click('Visit Koi Garden')
+  await capture(p, 'garden')
+  if (process.env.MEASURE_MOTION) {
+    await p.emulateMedia({ reducedMotion: 'no-preference' })
+    await p.waitForTimeout(850)
+    const frames = await p.evaluate(async () => {
+      const deltas = []
+      const transforms = () =>
+        Array.from(document.querySelectorAll('div'))
+          .map((e) => e.style.transform)
+          .join(' ')
+      const initial = transforms()
+      let last = performance.now()
+      const start = last
+      do {
+        const next = await new Promise((resolve) => requestAnimationFrame(resolve))
+        if (next > last) deltas.push(next - last)
+        last = next
+      } while (last - start < 3000)
+      deltas.sort((a, b) => a - b)
+      return {
+        frames: deltas.length,
+        p95ms: Math.round(deltas[Math.floor(deltas.length * 0.95)]),
+        moving: initial !== transforms(),
+        elements: document.querySelectorAll('*').length,
+      }
+    })
+    console.log('Koi Garden, three seconds', frames)
+    assert.equal(frames.moving, true)
+    await p.emulateMedia({ reducedMotion: 'reduce' })
+  }
+  await click('Visit cottage')
+  await click('Roof 3')
+  await p.waitForFunction(
+    async (token) => {
+      const data = await (
+        await fetch('/api/state', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + token },
+          body: '{}',
+        })
+      ).json()
+      return data.state.journey.roof === 2
+    },
+    token,
+    { polling: 300, timeout: 5000 },
+  )
+  await click('Explore worlds')
+  await click('Visit Campus Green')
   await click('My profile')
   await click('Close')
   const { state } = await call('state', token)
   b = await setup(360, 760)
   const friend = await account(b, state.code)
+  assert.equal((await call('state', friend)).state.journey.total, 3)
   await click('Change availability', b)
   await click('Café', b)
   await click('I’m free for an hour', b)
@@ -174,6 +261,21 @@ async function account(page, join = false) {
   await capture(p, 'map')
   await click('Night map')
   await capture(p, 'night')
+  await click('Explore worlds')
+  await click('Back to the first worlds')
+  await click('Visit Neon Crossing')
+  await capture(p, 'city')
+  const { destination, frontier } = await import('../src/journey.ts')
+  const current = frontier((await call('state', token)).state.journey.total)
+  assert(current > 10)
+  await click('Explore worlds')
+  await click('Visit ' + destination(current).name)
+  await see(destination(current).name)
+  assert.equal((await call('state', token)).state.journey.island, current)
+  await capture(p, 'beyond')
+  await click('Explore worlds')
+  await see('Your atlas')
+  await click('Close')
   await click('Zoom in')
   await click('Recenter map')
   await click('Leaderboard')
