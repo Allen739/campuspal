@@ -1,8 +1,13 @@
-import { useState, useRef } from 'react'
+import { useState, useRef,useContext } from 'react'
 import { View, Image, Animated, PanResponder, Platform } from 'react-native'
-import { Navigation, Footprints, Plus, Users } from 'lucide-react-native'
-import { center, green, ink, row, T, Tap, Face, Pop, Sheet, card, useSize, useApp } from './ui'
-import { places } from './model'
+import { Navigation, Footprints, Plus, Users,Moon,Sun,ZoomIn,ZoomOut,ArrowUpRight } from 'lucide-react-native'
+import { center, green, ink, muted, row, T, Tap, Face, Pop, Sheet, card, useSize, useApp } from './ui'
+import {StatusBar} from 'expo-status-bar'
+import {LinearGradient} from 'expo-linear-gradient'
+import { Float,Reduced,feedback } from './Motion'
+import {icons} from './Plans'
+import { places,distance } from './model'
+const tool={...center,width:46,height:46,borderRadius:25,backgroundColor:'white',boxShadow:'0 3px 10px #1f254512'}
 const pins = [
   [0.53, 0.265],
   [0.23, 0.565],
@@ -13,19 +18,31 @@ const pins = [
   [0.46, 0.79],
   [0.45, 0.566],
 ] as const
-export function Campus() {
+export function Campus({meters=0}:{meters?:number}) {
   const { me, s, open } = useApp(),
     { w, height, top, bottom, k } = useSize()
+  const hour=new Date().getHours()
+  const [manual,theme]=useState<boolean>(),[zoom,scale]=useState(1)
+  const night=manual??(hour>=19||hour<6)
+  const reduce=useContext(Reduced)
   const [offset, setOffset] = useState({ x: 0, y: 0 }),
     pan = useRef(new Animated.ValueXY()).current
+  const maxX=w*(.79*zoom-.50),maxY=height*(.604*zoom-.5)
+  function reset(z:number){
+    scale(z)
+    setOffset({x:0,y:0})
+    if(reduce)pan.setValue({x:0,y:0})
+    else Animated.spring(pan,{toValue:{x:0,y:0},useNativeDriver:Platform.OS!=='web'}).start()
+  }
   const move = (dx: number, dy: number) => ({
-    x: Math.max(-w * 0.29, Math.min(w * 0.29, offset.x + dx)),
-    y: Math.max(-height * 0.105, Math.min(height * 0.105, offset.y + dy)),
+    x: Math.max(-maxX, Math.min(maxX,offset.x+dx)),
+    y: Math.max(-maxY, Math.min(maxY,offset.y+dy)),
   })
   const drag = PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) + Math.abs(g.dy) > 8,
     onPanResponderMove: (_, g) => pan.setValue(move(g.dx, g.dy)),
-    onPanResponderRelease: (_, g) => setOffset(move(g.dx, g.dy)),
+    onPanResponderRelease: (_,g)=>{const at=move(g.dx,g.dy);pan.setValue(at);setOffset(at)},
+    onPanResponderTerminate:()=>pan.setValue(offset),
   })
   const free = me.until > Date.now()
   const shown = s.people.filter((p) => p.id === me.id || p.until > Date.now())
@@ -35,21 +52,25 @@ export function Campus() {
       .filter((p) => (p.place < 0 ? 7 : p.place) === spot)
       .sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id)),
   )
+  const plan=s.messages.filter(m=>m.kind==='invite'&&!m.closed&&m.expires>Date.now()&&(m.accepted||m.dst===me.id)).at(-1)
+  const buddy=plan?s.people.find(p=>p.id===(plan.dst===me.id?plan.src:plan.dst)):undefined
+  const freePals=shown.filter(p=>p.id!==me.id)
   return (
     <View style={{ flex: 1, overflow: 'hidden' }}>
+      <StatusBar style={night?'light':'dark'}/>
       <Animated.View
         {...drag.panHandlers}
         style={{ position: 'absolute', width: w, height, transform: pan.getTranslateTransform() }}
       >
         <Image
-          source={require('../assets/campus.png')}
+          source={night?require('../assets/evening.png'):require('../assets/campus.png')}
           resizeMode="stretch"
           style={{
             position: 'absolute',
-            top: (-height * 100) / 874,
-            left: (-129 * w) / 402,
-            width: (w * 660) / 402,
-            height: (height * 1074) / 874,
+            top:height*(.5-.614416*zoom),
+            left:w*(.5-.8208955*zoom),
+            width: (w * 660*zoom) / 402,
+            height: (height * 1074*zoom)/874,
           }}
         />
         {clusters.map((group, i) => {
@@ -60,7 +81,10 @@ export function Campus() {
           const msg = s.messages
             .filter((m) => m.src === p.id && !m.seen && m.kind === 'text')
             .at(-1)
-          const left = Math.max(45, Math.min(w - 45, x * w))
+          const left = w*(.5+(x-.5)*zoom)
+          const Icon=icons[p.activity]!
+          const active=p.until>Date.now()
+          const point=(Math.max(top+90, Math.min(height-bottom-222,height*y-39*k))-height*.5)*zoom+height*.5
           return (
             <Pop
               key={p.id}
@@ -68,7 +92,7 @@ export function Campus() {
               style={{
                 position: 'absolute',
                 left: left - 48,
-                top: Math.max(top + 90, Math.min(height - bottom - 195, height * y - 39 * k)),
+                top:point,
                 width: 96,
                 ...center,
               }}
@@ -96,9 +120,10 @@ export function Campus() {
                     </T>
                   </View>
                 )}
-                <Face p={p} size={72 * k} />
+                <Float seed={p.face}><Face p={p} size={72*k}/></Float>
                 <View
                   style={{
+                    ...row,gap:5,boxShadow:'0 3px 8px #1f254519',
                     borderRadius: 16,
                     paddingHorizontal: 11,
                     paddingVertical: 5,
@@ -107,7 +132,8 @@ export function Campus() {
                     maxWidth: 100,
                   }}
                 >
-                  <T lines={1} bold={1} size={14} color={self ? 'white' : ink}>
+                  {active&&!self&&<Icon color={ink} size={12} strokeWidth={2.5}/>}
+                  <T style={{flexShrink:1}} lines={1} bold={1} size={14} color={self ? 'white' : ink}>
                     {self ? 'You' : p.name}
                   </T>
                 </View>
@@ -136,6 +162,7 @@ export function Campus() {
           )
         })}
       </Animated.View>
+      <LinearGradient pointerEvents="none" colors={night?['#10163188','#10163100']:['#ffffffaa','#ffffff00']} style={{position:'absolute',width:'100%',height:top+120}}/>
       <View
         style={{
           ...row,
@@ -150,7 +177,7 @@ export function Campus() {
           label="Change availability"
           onPress={() => open({ page: 'status' })}
           style={{
-            ...row,
+            ...row,boxShadow:'0 5px 15px #1c22381b',
             backgroundColor: free ? green : '#fff',
             borderBottomWidth: 4,
             borderColor: free ? '#99bc1f' : '#dddde1',
@@ -180,21 +207,13 @@ export function Campus() {
           </T>
           <Face p={me} size={45} />
         </Tap>
-        <Tap
-          label="Recenter map"
-          style={{ ...center, backgroundColor: 'white', width: 49, height: 49, borderRadius: 30 }}
-          onPress={() => {
-            setOffset({ x: 0, y: 0 })
-            Animated.spring(pan, {
-              toValue: { x: 0, y: 0 },
-              useNativeDriver: Platform.OS !== 'web',
-            }).start()
-          }}
-        >
-          <Navigation color={ink} size={21} />
-        </Tap>
+        <View style={{...row,gap:8}}>
+          <Tap label={night?'Day map':'Night map'} style={tool} onPress={()=>{feedback();theme(!night)}}>{night?<Sun color={ink} size={20}/>:<Moon color={ink} size={20}/>}</Tap>
+          <Tap label="Recenter map" style={tool} onPress={()=>reset(1)}><Navigation color={ink} size={20}/></Tap>
+        </View>
       </View>
-      {!count && (
+      <Tap label={zoom===1?'Zoom in':'Zoom out'} style={{...tool,position:'absolute',right:16,top:top+71}} onPress={()=>reset(zoom===1?1.6:1)}>{zoom===1?<ZoomIn color={ink} size={20}/>:<ZoomOut color={ink} size={20}/>}</Tap>
+      {!count&&zoom===1 && (
         <Pop style={{ position: 'absolute', top: top + 94, alignSelf: 'center', width: '83%' }}>
           <Tap
             style={{ ...row, gap: 12, padding: 16, borderRadius: 28, backgroundColor: '#ffffffef' }}
@@ -217,27 +236,17 @@ export function Campus() {
           </Tap>
         </Pop>
       )}
-      <Tap
-        label="Walk"
-        style={{
-          ...row,
-          position: 'absolute',
-          right: 18,
-          bottom: bottom + 83,
-          backgroundColor: ink,
-          borderRadius: 30,
-          gap: 8,
-          padding: 14,
-        }}
-        onPress={() => open({ page: 'walk' })}
-      >
-        <Footprints color={green} size={22} />
-        {!!s.walking && (
-          <T color="white" bold={1}>
-            Walking
-          </T>
-        )}
+
+      <View style={{...row,position:'absolute',left:19,right:19,bottom:bottom+79,gap:9,justifyContent:'flex-end'}}>
+      {plan&&buddy?<Tap label="View meetup" style={{...row,flex:1,backgroundColor:'white',borderRadius:27,padding:8,gap:8,boxShadow:'0 4px 18px #10182d1f'}} onPress={()=>open({page:'chat',id:buddy.id})}>
+      <Face p={buddy} size={41}/><View style={{flex:1}}><T bold={2} size={14} lines={1}>{plan.accepted?'Meet '+buddy.name:buddy.name+' invited you'}</T><T lines={1} color={muted} size={12}>{plan.body} · {plan.accepted?'Confirmed':'Reply'}</T></View><ArrowUpRight size={18} color={ink}/>
+      </Tap>:count>0?<Tap label="Free now" style={{...row,paddingHorizontal:13,backgroundColor:'white',borderRadius:32,height:52,gap:8,boxShadow:'0 4px 18px #10182d1f'}} onPress={()=>open({page:'free'})}>
+      <View style={{...row,marginLeft:9}}>{freePals.slice(0,w<360?1:3).map(p=><View key={p.id} style={{marginLeft:-9}}><Face p={p} size={30}/></View>)}</View>
+      <T size={14} bold={2}>{count} free</T></Tap>:null}
+      <Tap label="Walk" style={{...row,backgroundColor:ink,borderRadius:32,gap:8,paddingHorizontal:15,minHeight:52,boxShadow:'0 4px 14px #10182d26'}} onPress={()=>open({page:'walk'})}>
+        <Footprints color={green} size={22}/><T color="white" bold={2} size={14}>{s.walking?distance(meters):'Walk'}</T>
       </Tap>
+      </View>
     </View>
   )
 }
@@ -259,4 +268,18 @@ export function PlaceGroup({ id, notice }: { id: number; notice: string }) {
         ))}
     </Sheet>
   )
+}
+export function FreeNow({notice}:{notice:string}){
+ const {s,me,open}=useApp()
+ const time=Date.now()
+ const sorted=s.people.filter(p=>p.id!==me.id&&p.until>time).sort((a,b)=>Number(b.activity===me.activity)-Number(a.activity===me.activity)||b.until-a.until)
+ const available=me.until>time
+ return <Sheet plain title="Free now" subtitle={s.circle} notice={notice}>
+ <Tap style={{...card,...row,backgroundColor:'#e0f7a3'}} onPress={()=>open({page:'status'})}><Face p={me} size={51}/><View style={{flex:1}}><T bold={2}>{available?'Your break':'Share your break'}</T><T size={14}>{available?places[me.place]+' · '+Math.ceil((me.until-time)/60000)+' min left':'Find time to meet your circle'}</T></View><ArrowUpRight color={ink} size={19}/></Tap>
+ {sorted.length===0&&<T color={muted}>Everyone’s busy right now. Try sending an invitation from Chats.</T>}
+ {sorted.map(p=>{
+ const Icon=icons[p.activity]!, overlap=Math.ceil(((available?Math.min(me.until,p.until):p.until)-time)/60000)
+ return <Tap key={p.id} label={'Meet '+p.name} style={{...row,...card}} onPress={()=>open({page:'chat',id:p.id})}><Face p={p} size={49}/><View style={{flex:1}}><T bold={3} size={19} lines={1}>{p.name}</T><T size={13} color={muted}>{places[p.place]} · {overlap} min {available?'together':'left'}</T></View><Icon color={ink} size={20}/></Tap>
+ })}
+ </Sheet>
 }

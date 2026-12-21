@@ -1,3 +1,4 @@
+import {Float} from './Motion'
 import { useState } from 'react'
 import {
   Image,
@@ -125,7 +126,7 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
                 ...center,
               }}
             >
-              <Face p={{ face: face! }} size={d! * k} />
+              <Float seed={i} lift={7}><Face p={{ face: face! }} size={d!*k}/></Float>
               {(i === 1 || i === 0 || i === 2) && height > 670 && (
                 <View
                   style={{
@@ -159,7 +160,8 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
             size={17}
             style={{ textAlign: 'center', maxWidth: 305, lineHeight: 24, marginBottom: 13 * k }}
           >
-            Find a friend between classes. Take a walk and turn your steps into new looks.
+            Meet between classes. Walk together.
+            Trade your kilometres for new looks.
           </T>
           <Button style={{ width: '100%', backgroundColor: green }} onPress={() => set('create')}>
             <T bold={2}>Create a circle</T>

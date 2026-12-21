@@ -54,7 +54,7 @@ export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center' }
 export const center: ViewStyle = { alignItems: 'center', justifyContent: 'center' }
 export const card: ViewStyle = { backgroundColor: '#fff', borderRadius: 25, padding: 16, gap: 10 }
 export type Layer = {
-  page: 'place' | 'profile' | 'status' | 'stats' | 'chat' | 'badges' | 'walk' | 'wardrobe'
+  page: 'free'|'place' | 'profile' | 'status' | 'stats' | 'chat' | 'badges' | 'walk' | 'wardrobe'
   id?: number
 }
 export type Session = {
