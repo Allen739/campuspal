@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Animated, AppState, BackHandler, Platform, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
@@ -8,6 +8,7 @@ import { Inter_500Medium as Medium } from '@expo-google-fonts/inter/500Medium'
 import { Inter_600SemiBold as Strong } from '@expo-google-fonts/inter/600SemiBold'
 import { Nunito_800ExtraBold as Round } from '@expo-google-fonts/nunito/800ExtraBold'
 import { MapPin, ChartNoAxesColumn, MessagesSquare, Store } from 'lucide-react-native'
+import { Reduced, useMotionPreference, feedback } from './src/Motion'
 import { post, readToken, saveToken } from './src/api'
 import {
   Button,
@@ -33,19 +34,24 @@ import { Shop, Wardrobe } from './src/Shop'
 import { useTracker, Walk } from './src/Walk'
 
 function Tabs({ tab }: { tab: number }) {
+  const reduce = useContext(Reduced)
   const { s, me, go } = useApp(),
     { w, bottom } = useSize()
   const unread = s.messages.filter((m) => m.dst === me.id && !m.seen).length
   const x = useRef(new Animated.Value(tab)).current,
-    unit = (w - 48) / 4
+    unit = (w - 50) / 4
   useEffect(() => {
+    if (reduce) {
+      x.setValue(tab)
+      return
+    }
     Animated.spring(x, {
       toValue: tab,
       damping: 18,
       stiffness: 260,
       useNativeDriver: Platform.OS !== 'web',
     }).start()
-  }, [tab, x])
+  }, [tab, x, reduce])
   return (
     <View
       style={{
@@ -57,14 +63,16 @@ function Tabs({ tab }: { tab: number }) {
         borderRadius: 35,
         padding: 4,
         backgroundColor: '#fffffffa',
-        boxShadow: '0 5px 20px #1a203008',
+        borderWidth: 1,
+        borderColor: '#ffffffcc',
+        boxShadow: '0 8px 24px #1a20301b',
       }}
     >
       <Animated.View
         style={{
           position: 'absolute',
           left: 4,
-          backgroundColor: '#ededee',
+          backgroundColor: '#e4f8a9',
           borderRadius: 36,
           width: unit,
           height: 56,
@@ -72,7 +80,7 @@ function Tabs({ tab }: { tab: number }) {
         }}
       />
       {[MapPin, ChartNoAxesColumn, MessagesSquare, Store].map((Icon, i) => {
-        const color = tab === i ? ink : '#8b8b91',
+        const color = tab === i ? ink : '#71717a',
           name = ['Map', 'Leaderboard', 'Chats', 'Shop'][i]!
         return (
           <Tap
@@ -122,7 +130,8 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
     [tab, select] = useState(0),
     [layer, open] = useState<Layer | null>(null),
     [notice, message] = useState('')
-  const number = useRef(0),
+  const revision = useRef(''),
+    number = useRef(0),
     latest = useRef(0),
     timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   function notify(t: string) {
@@ -131,6 +140,7 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
     timer.current = setTimeout(() => message(''), 3200)
   }
   function go(i: number) {
+    if (i !== tab) feedback()
     open(null)
     select(i)
   }
@@ -138,7 +148,8 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
     const n = ++number.current
     try {
       const { state } = await post(path, token, p)
-      if (n >= latest.current) {
+      if (state && n >= latest.current) {
+        revision.current = state.revision
         set(state)
         latest.current = n
         flag(false)
@@ -146,28 +157,36 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
       return state
     } catch (e) {
       if ((e as { status?: number }).status === 401) exit()
-      else if (path === 'state') flag(true)
-      else notify((e as Error).message)
+      else if (path === 'state' || path === 'changes') flag(true)
+      else if (path !== 'typing') notify((e as Error).message)
     }
   }
   useEffect(() => {
     let active = true,
       pending = false
+    let timerId: ReturnType<typeof setTimeout>
     async function sync() {
       if (!active || pending || AppState.currentState === 'background') return
       pending = true
-      await send('state')
+      clearTimeout(timerId)
+      const state = await send(revision.current ? 'changes' : 'state', {
+        revision: revision.current,
+      })
       pending = false
+      if (active) timerId = setTimeout(sync, state ? 80 : 2500)
     }
     void sync()
-    const id = setInterval(sync, 3000)
+
     const sub = AppState.addEventListener('change', (mode) => {
-      if (mode === 'active') void sync()
+      if (mode === 'active') {
+        revision.current = ''
+        void sync()
+      }
     })
     return () => {
       active = false
       sub.remove()
-      clearInterval(id)
+      clearTimeout(timerId)
       if (timer.current) clearTimeout(timer.current)
     }
   }, [token])
@@ -268,6 +287,7 @@ function Screen({
   )
 }
 export default function App() {
+  const reduced = useMotionPreference()
   const [ready, error] = useFonts({ Body, Medium, Strong, Round })
   const [token, set] = useState<string | null>(null)
   useEffect(() => {
@@ -280,29 +300,31 @@ export default function App() {
     set(t)
   }
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <View style={{ flex: 1, alignItems: 'center', backgroundColor: '#e4e4ea' }}>
-        <View
-          style={{
-            flex: 1,
-            width: '100%',
-            maxWidth: 540,
-            overflow: 'hidden',
-            backgroundColor: pale,
-          }}
-        >
-          {token === null || (!ready && !error) ? (
-            <View style={{ flex: 1, ...center }}>
-              <ActivityIndicator color={muted} />
-            </View>
-          ) : token ? (
-            <Home token={token} exit={() => void start('')} />
-          ) : (
-            <SignIn start={start} />
-          )}
+    <Reduced.Provider value={reduced}>
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <View style={{ flex: 1, alignItems: 'center', backgroundColor: '#e4e4ea' }}>
+          <View
+            style={{
+              flex: 1,
+              width: '100%',
+              maxWidth: 540,
+              overflow: 'hidden',
+              backgroundColor: pale,
+            }}
+          >
+            {token === null || (!ready && !error) ? (
+              <View style={{ flex: 1, ...center }}>
+                <ActivityIndicator color={muted} />
+              </View>
+            ) : token ? (
+              <Home token={token} exit={() => void start('')} />
+            ) : (
+              <SignIn start={start} />
+            )}
+          </View>
         </View>
-      </View>
-    </SafeAreaProvider>
+      </SafeAreaProvider>
+    </Reduced.Provider>
   )
 }

@@ -1,10 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
-import { View, ScrollView, TextInput, Image, Keyboard, ActivityIndicator } from 'react-native'
-import { ArrowUp, MapPin, Paperclip, UserRoundPlus, Footprints } from 'lucide-react-native'
+import {
+  View,
+  ScrollView,
+  TextInput,
+  Image,
+  Pressable,
+  Keyboard,
+  ActivityIndicator,
+} from 'react-native'
+import {
+  ArrowUp,
+  MapPin,
+  Paperclip,
+  UserRoundPlus,
+  Heart,
+  Reply,
+  X,
+  Search,
+} from 'lucide-react-native'
 import * as Picker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
-import { awards, places, type Message, type Person } from './model'
+import { products, activities, awards, places, type Message, type Person } from './model'
 import {
+  Accessory,
   Badge,
   Button,
   card,
@@ -22,7 +40,7 @@ import {
   useSize,
 } from './ui'
 import { Title } from './Leaderboard'
-import { Places } from './Account'
+import { InviteForm, PlanCard, Overlap } from './Plans'
 function status(p: Person) {
   return p.until > Date.now()
     ? places[p.place] +
@@ -32,12 +50,20 @@ function status(p: Person) {
 }
 function preview(m: Message) {
   switch (m.kind) {
+    case 'gift':
+      return 'Gift · ' + products[+m.body]
     case 'text':
       return m.body
     case 'badge':
       return awards[+m.body]![0]
     case 'invite':
-      return (m.accepted ? 'Meeting at ' : 'Walk from ') + m.body
+      return m.closed
+        ? 'Plan ended'
+        : (m.accepted
+            ? 'Meeting at '
+            : m.activity === 0
+              ? 'Walk from '
+              : activities[m.activity] + ' at ') + m.body
     case 'photo':
       return 'Photo'
     case 'wave':
@@ -47,8 +73,9 @@ function preview(m: Message) {
 export function Chats() {
   const { me, s, open } = useApp(),
     { bottom } = useSize()
+  const [query, search] = useState('')
   const people = s.people
-    .filter((p) => p.id !== me.id)
+    .filter((p) => p.id !== me.id && p.name.toLowerCase().includes(query.trim().toLowerCase()))
     .map((p) => ({
       p,
       last: s.messages.filter((m) => m.src === p.id || m.dst === p.id).at(-1),
@@ -65,6 +92,80 @@ export function Chats() {
         icon={<UserRoundPlus color={ink} size={20} />}
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 9, paddingBottom: bottom + 90 }}>
+        {s.people.length > 1 && (
+          <View
+            style={{
+              ...row,
+              paddingHorizontal: 15,
+              backgroundColor: 'white',
+              borderRadius: 22,
+              gap: 8,
+            }}
+          >
+            <Search size={18} color={muted} />
+            <TextInput
+              placeholder="Find a friend"
+              placeholderTextColor={muted}
+              style={{
+                fontFamily: 'Body',
+                fontSize: 15,
+                minWidth: 0,
+                flex: 1,
+                height: 47,
+                color: ink,
+              }}
+              value={query}
+              onChangeText={search}
+            />
+            {!!query && (
+              <Tap label="Clear search" onPress={() => search('')}>
+                <X color={ink} size={19} />
+              </Tap>
+            )}
+          </View>
+        )}
+        {s.people.some((p) => p.id !== me.id && p.until > Date.now()) && (
+          <>
+            <T size={14} bold={2} style={{ marginTop: 8 }}>
+              Free now
+            </T>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 9, paddingVertical: 5 }}
+            >
+              {people
+                .filter(({ p }) => p.until > Date.now())
+                .map(({ p }) => (
+                  <Tap
+                    key={p.id}
+                    label={'Meet ' + p.name}
+                    onPress={() => open({ page: 'chat', id: p.id })}
+                    style={{
+                      ...center,
+                      gap: 4,
+                      backgroundColor:
+                        p.activity === me.activity && me.until > Date.now() ? '#e3f9a4' : 'white',
+                      borderRadius: 24,
+                      padding: 12,
+                      width: 109,
+                    }}
+                  >
+                    <Face p={p} size={53} />
+                    <T bold={2} size={14} lines={1}>
+                      {p.name}
+                    </T>
+                    <T size={12}>
+                      {activities[p.activity]} · {Math.ceil((p.until - Date.now()) / 60000)}m
+                    </T>
+                  </Tap>
+                ))}
+            </ScrollView>
+            <T size={14} bold={2} style={{ marginVertical: 6 }}>
+              Messages
+            </T>
+          </>
+        )}
         {people.map(({ p, last, unread }) => (
           <Tap
             label={'Message ' + p.name}
@@ -78,7 +179,7 @@ export function Chats() {
                 {p.name}
               </T>
               <T lines={1} size={14} color={unread ? ink : muted}>
-                {last ? preview(last) : status(p)}
+                {s.typing.includes(p.id) ? 'Typing…' : last ? preview(last) : status(p)}
               </T>
             </View>
             {unread ? (
@@ -94,7 +195,8 @@ export function Chats() {
             )}
           </Tap>
         ))}
-        {!people.length && (
+        {!people.length && !!query && <T color={muted}>No matching friends.</T>}
+        {!people.length && !query && (
           <View style={{ ...center, gap: 14, padding: 25, marginTop: 50 }}>
             <Badge size={135} id={3} />
             <T bold={3} size={26}>
@@ -144,49 +246,59 @@ function Photo({ id }: { id: number }) {
     </Tap>
   )
 }
-function Bubble({ m, p }: { m: Message; p: Person }) {
+function Bubble({ m, p, reply }: { m: Message; p: Person; reply: () => void }) {
   const { me, open, send } = useApp(),
     mine = m.src === me.id
-  const accepted = !!m.accepted,
-    expired = Date.now() - (m.accepted || m.at) > 7200000
+  const [actions, show] = useState(false)
   return (
-    <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '88%' }}>
+    <View
+      style={{
+        alignSelf: mine ? 'flex-end' : 'flex-start',
+        maxWidth: '90%',
+        gap: 3,
+        alignItems: mine ? 'flex-end' : 'flex-start',
+      }}
+    >
+      {m.quote && (
+        <View
+          style={{ borderLeftWidth: 3, paddingLeft: 7, borderColor: '#a4be68', marginVertical: 4 }}
+        >
+          <T lines={2} color={muted} size={13}>
+            {m.quote}
+          </T>
+        </View>
+      )}
       {m.kind === 'photo' ? (
         <Photo id={m.id} />
+      ) : m.kind === 'gift' ? (
+        <Tap
+          onPress={() => open({ page: 'wardrobe' })}
+          style={{ ...card, ...center, backgroundColor: '#ffefc8' }}
+        >
+          <Accessory id={Number(m.body)} size={97} />
+          <T bold={2}>{products[Number(m.body)]}</T>
+          <T size={13}>{mine ? 'Gift sent' : 'In your wardrobe'}</T>
+        </Tap>
       ) : m.kind === 'badge' ? (
-        <View style={center}>
+        <Pop style={center}>
           <Badge size={118} id={+m.body} />
           <T bold={2} size={14}>
             {preview(m)}
           </T>
-        </View>
+        </Pop>
       ) : m.kind === 'wave' ? (
         <Pop>
           <Face p={mine ? me : p} size={105} />
         </Pop>
       ) : m.kind === 'invite' ? (
-        <View style={{ ...card, backgroundColor: accepted ? '#ebfcc0' : 'white' }}>
-          <View style={{ ...row, gap: 8 }}>
-            <Footprints size={18} color={ink} />
-            <T bold={2}>Meet at {m.body}</T>
-          </View>
-          {expired ? (
-            <T size={14} color={muted}>
-              Invitation ended
-            </T>
-          ) : accepted ? (
-            <Button onPress={() => open({ page: 'walk', id: p.id })}>Walk together</Button>
-          ) : mine ? (
-            <T size={14}>Waiting for {p.name}</T>
-          ) : (
-            <Button onPress={() => send('accept', { message: m.id })}>Accept walk</Button>
-          )}
-        </View>
+        <PlanCard m={m} p={p} />
       ) : (
-        <View
+        <Pressable
+          onPress={() => show(!actions)}
+          onLongPress={reply}
           style={{
-            backgroundColor: mine ? '#198bf9' : 'white',
-            paddingVertical: 10,
+            backgroundColor: mine ? '#187df5' : 'white',
+            paddingVertical: 11,
             paddingHorizontal: 15,
             borderRadius: 22,
             borderBottomRightRadius: mine ? 6 : 22,
@@ -194,8 +306,33 @@ function Bubble({ m, p }: { m: Message; p: Person }) {
           }}
         >
           <T color={mine ? 'white' : ink}>{m.body}</T>
-        </View>
+        </Pressable>
       )}
+      <View style={{ ...row, gap: 5 }}>
+        {!mine && (
+          <Tap
+            label={m.heart ? 'Remove heart' : 'Heart message'}
+            onPress={() => send('heart', { message: m.id, active: !m.heart })}
+            style={{ padding: 6 }}
+          >
+            <Heart
+              size={15}
+              color={m.heart ? '#ff3662' : '#83848b'}
+              fill={m.heart ? '#ff3662' : 'none'}
+            />
+          </Tap>
+        )}
+        {mine && !!m.heart && <Heart color="#ff3662" size={16} fill="#ff3662" />}
+        <Tap label="Reply to message" onPress={reply} style={{ padding: 6 }}>
+          <Reply size={15} color="#7d7e88" />
+        </Tap>
+        {(mine || actions) && (
+          <T size={11} color={muted}>
+            {new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {mine && m.seen ? ' · Seen' : ''}
+          </T>
+        )}
+      </View>
     </View>
   )
 }
@@ -203,8 +340,10 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
   const { s, send, me, notify } = useApp()
   const [text, set] = useState(''),
     [invite, toggle] = useState(false),
-    [spot, choose] = useState(p.place < 0 ? 7 : p.place),
+    [reply, quote] = useState<Message>(),
     [busy, wait] = useState(false)
+  const lastTyped = useRef(0),
+    input = useRef<React.ComponentRef<typeof TextInput>>(null)
   const messages = s.messages.filter((m) => m.src === p.id || m.dst === p.id)
   const last = messages.at(-1)?.id,
     unread = messages.filter((m) => m.src === p.id && !m.seen).at(-1)?.id
@@ -215,13 +354,14 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
   useEffect(() => {
     if (unread) void send('seen', { to: p.id, last: unread })
   }, [unread, p.id])
-  useEffect(end, [last])
+  useEffect(end, [last, reply, invite])
   async function deliver(kind: string, body?: string | number) {
     if (busy) return
     wait(true)
-    const result = await send('message', { to: p.id, kind, body })
+    const result = await send('message', { to: p.id, kind, body, reply: reply?.id })
     if (result) {
       if (kind === 'text') set('')
+      quote(undefined)
       toggle(false)
     }
     wait(false)
@@ -251,6 +391,7 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
       full
       plain
     >
+      {!invite && <Overlap person={p} />}
       <ScrollView
         ref={ref}
         style={{ flex: 1 }}
@@ -264,16 +405,51 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
             : 'Say hello or suggest a meeting spot.'}
         </T>
         {messages.map((m) => (
-          <Bubble key={m.id} p={p} m={m} />
+          <Bubble
+            key={m.id}
+            p={p}
+            m={m}
+            reply={() => {
+              quote(m)
+              toggle(false)
+              input.current?.focus()
+            }}
+          />
         ))}
       </ScrollView>
-      {invite && (
-        <View style={{ ...card, margin: 12 }}>
-          <T bold={2}>Invite {p.name} for a walk</T>
-          <Places value={spot} set={choose} />
-          <Button disabled={busy} onPress={() => deliver('invite', spot)}>
-            Send invitation
-          </Button>
+      {s.typing.includes(p.id) && (
+        <View style={{ ...row, paddingLeft: 21, gap: 5 }}>
+          <Face p={p} size={29} />
+          <T color={muted} size={14}>
+            {p.name} is typing…
+          </T>
+        </View>
+      )}
+      {invite && <InviteForm p={p} close={() => toggle(false)} />}
+      {reply && !invite && (
+        <View
+          style={{
+            ...row,
+            backgroundColor: 'white',
+            marginHorizontal: 14,
+            borderRadius: 19,
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+            gap: 10,
+          }}
+        >
+          <Reply color={ink} size={17} />
+          <View style={{ flex: 1 }}>
+            <T size={13} bold={2}>
+              {reply.src === me.id ? 'You' : p.name}
+            </T>
+            <T size={13} lines={1}>
+              {preview(reply)}
+            </T>
+          </View>
+          <Tap label="Cancel reply" style={{ padding: 6 }} onPress={() => quote(undefined)}>
+            <X size={18} color={ink} />
+          </Tap>
         </View>
       )}
       <View style={{ ...row, gap: 8, paddingHorizontal: 14, paddingVertical: 7 }}>
@@ -318,7 +494,14 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
             value={text}
             editable={!busy}
             onFocus={() => toggle(false)}
-            onChangeText={set}
+            ref={input}
+            onChangeText={(value) => {
+              set(value)
+              if (value.trim() && Date.now() - lastTyped.current > 2400) {
+                lastTyped.current = Date.now()
+                void send('typing', { to: p.id })
+              }
+            }}
             maxLength={1500}
             submitBehavior="submit"
             returnKeyType="send"

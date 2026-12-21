@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   Text,
 } from 'react-native'
-import { ArrowLeft, ArrowRight, MapPin, Footprints, Share2 } from 'lucide-react-native'
+import { ArrowLeft, ArrowRight, Footprints, Share2 } from 'lucide-react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import {
   Button,
@@ -31,7 +31,8 @@ import {
   useSize,
   card,
 } from './ui'
-import { places, distance } from './model'
+import { Intent, Places } from './Plans'
+import { windows, distance } from './model'
 import { post } from './api'
 function Picker({ value, set }: { value: number; set: (i: number) => void }) {
   const { w } = useSize()
@@ -347,45 +348,45 @@ export function Profile({ notice }: { notice: string }) {
     </Sheet>
   )
 }
-export function Places({ value, set }: { value: number; set: (n: number) => void }) {
-  return (
-    <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
-      {places.map((p, i) => (
-        <Tap
-          key={i}
-          onPress={() => set(i)}
-          style={{
-            ...row,
-            paddingHorizontal: 14,
-            paddingVertical: 13,
-            borderRadius: 23,
-            gap: 5,
-            backgroundColor: value === i ? green : pale,
-          }}
-        >
-          <MapPin color={ink} size={14} />
-          <T size={14} bold={1}>
-            {p}
-          </T>
-        </Tap>
-      ))}
-    </View>
-  )
-}
 export function Status({ notice }: { notice: string }) {
   const { me, send, open } = useApp(),
-    [spot, set] = useState(me.place < 0 ? 7 : me.place)
+    [spot, set] = useState(me.place < 0 ? 7 : me.place),
+    [activity, choose] = useState(me.activity),
+    [minutes, duration] = useState(60)
   async function update(free: boolean) {
-    if (await send('status', { free, place: spot })) open(null)
+    if (await send('status', { free, place: spot, minutes, activity })) open(null)
   }
   return (
     <Sheet title="Where can you meet?" icon={<Face p={me} size={64} />} notice={notice}>
-      <T color={muted}>
-        Share a meeting spot with your circle for one hour. The map is illustrative. Your GPS
-        position stays private.
+      <T color={muted} size={14}>
+        Your circle sees a meeting spot and a time window. Your GPS position stays private.
       </T>
+      <Intent id={activity} set={choose} />
+      <T bold={2}>Meeting spot</T>
       <Places value={spot} set={set} />
-      <Button onPress={() => update(true)}>I’m free for an hour</Button>
+      <T bold={2}>Free for</T>
+      <View style={{ ...row, gap: 7 }}>
+        {windows.map((n) => (
+          <Tap
+            key={n}
+            style={{
+              ...center,
+              backgroundColor: n === minutes ? green : pale,
+              borderRadius: 25,
+              paddingVertical: 13,
+              flex: 1,
+            }}
+            onPress={() => duration(n)}
+          >
+            <T bold={1} size={13}>
+              {n >= 60 ? n / 60 + ' hr' : n + ' min'}
+            </T>
+          </Tap>
+        ))}
+      </View>
+      <Button onPress={() => update(true)}>
+        {minutes === 60 ? 'I’m free for an hour' : 'Share for ' + minutes + ' min'}
+      </Button>
       {!!me.until && (
         <Button light onPress={() => update(false)}>
           Stop sharing

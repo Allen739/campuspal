@@ -127,7 +127,10 @@ export function Walk({
       p.id !== me.id &&
       s.messages.some(
         (m) =>
-          m.kind === 'invite' && m.accepted > time - 7200000 && (m.src === p.id || m.dst === p.id),
+          m.kind === 'invite' &&
+          !m.closed &&
+          m.accepted > time - 7200000 &&
+          (m.src === p.id || m.dst === p.id),
       ),
   )
   const withPal = s.people.find((p) => p.id === (active ? trip.buddy : buddy))

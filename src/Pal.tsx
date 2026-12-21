@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react'
+import { Reduced } from './Motion'
+import { useContext, useEffect, useState } from 'react'
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
 
 // Keep the main character crisp from a map pin up to the wardrobe mirror.
 export function Pal({ size, flower }: { size: number; flower: boolean }) {
+  const reduce = useContext(Reduced)
   const [blink, set] = useState(false)
   useEffect(() => {
-    if (size < 100) return
+    if (size < 54 || reduce) {
+      set(false)
+      return
+    }
     let reopen: ReturnType<typeof setTimeout>
     const timer = setInterval(() => {
       set(true)
@@ -15,7 +20,7 @@ export function Pal({ size, flower }: { size: number; flower: boolean }) {
       clearTimeout(reopen)
       clearInterval(timer)
     }
-  }, [size])
+  }, [size, reduce])
   const cap =
     'M12 184 Q20 145 59 130 C64 26 232 13 237 117 Q286 127 295 157 Q299 173 276 168 Q161 144 26 198 Q6 207 12 184Z'
   const face = 'M42 195C1 209 29 273 64 250Q158 322 252 219C308 243 319 163 272 166L234 118L56 145Z'

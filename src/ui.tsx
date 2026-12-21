@@ -1,3 +1,4 @@
+import { Reduced } from './Motion'
 import { Pal } from './Pal'
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import {
@@ -47,7 +48,7 @@ export const stickers = [
 ]
 export const ink = '#131315',
   green = '#c6ef42',
-  muted = '#818187',
+  muted = '#71717a',
   pale = '#eeeef1'
 export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center' }
 export const center: ViewStyle = { alignItems: 'center', justifyContent: 'center' }
@@ -123,13 +124,18 @@ export function Tap({
   style?: StyleProp<ViewStyle>
   disabled?: boolean
 }) {
+  const reduce = useContext(Reduced)
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [style, pressed && { opacity: 0.68 }, disabled && { opacity: 0.48 }]}
+      style={({ pressed }) => [
+        style,
+        pressed && { opacity: 0.78, ...(!reduce ? { transform: [{ scale: 0.965 }] } : {}) },
+        disabled && { opacity: 0.48 },
+      ]}
     >
       {children}
     </Pressable>
@@ -223,8 +229,13 @@ export function Pop({
   delay?: number
   style?: StyleProp<ViewStyle>
 }) {
-  const v = useRef(new Animated.Value(0)).current
+  const reduce = useContext(Reduced)
+  const v = useRef(new Animated.Value(reduce ? 1 : 0)).current
   useEffect(() => {
+    if (reduce) {
+      v.setValue(1)
+      return
+    }
     const a = Animated.spring(v, {
       toValue: 1,
       damping: 12,
@@ -234,7 +245,7 @@ export function Pop({
     })
     a.start()
     return () => a.stop()
-  }, [v, delay])
+  }, [v, delay, reduce])
   return (
     <Animated.View
       style={[
@@ -362,7 +373,8 @@ export function Sheet({
 }) {
   const { open } = useApp(),
     { height, w, bottom, top } = useSize()
-  const y = useRef(new Animated.Value(height)).current
+  const reduce = useContext(Reduced)
+  const y = useRef(new Animated.Value(reduce ? 0 : height)).current
   const rise = () =>
     Animated.spring(y, {
       toValue: 0,
@@ -373,7 +385,7 @@ export function Sheet({
   const close = () =>
     Animated.timing(y, {
       toValue: height,
-      duration: 210,
+      duration: reduce ? 0 : 210,
       useNativeDriver: Platform.OS !== 'web',
     }).start(() => open(null))
   useEffect(rise, [])
