@@ -1,0 +1,10 @@
+.git
+node_modules
+.expo
+dist
+data
+.env*
+*.sqlite*
+ios
+android
+*.log

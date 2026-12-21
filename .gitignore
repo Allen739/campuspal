@@ -14,3 +14,6 @@ android/
 *.mobileprovision
 .DS_Store
 coverage/
+
+/data/
+*.sqlite*

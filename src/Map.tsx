@@ -1,0 +1,262 @@
+import { useState, useRef } from 'react'
+import { View, Image, Animated, PanResponder, Platform } from 'react-native'
+import { Navigation, Footprints, Plus, Users } from 'lucide-react-native'
+import { center, green, ink, row, T, Tap, Face, Pop, Sheet, card, useSize, useApp } from './ui'
+import { places } from './model'
+const pins = [
+  [0.53, 0.265],
+  [0.23, 0.565],
+  [0.74, 0.43],
+  [0.135, 0.695],
+  [0.75, 0.7],
+  [0.27, 0.375],
+  [0.46, 0.79],
+  [0.45, 0.566],
+] as const
+export function Campus() {
+  const { me, s, open } = useApp(),
+    { w, height, top, bottom, k } = useSize()
+  const [offset, setOffset] = useState({ x: 0, y: 0 }),
+    pan = useRef(new Animated.ValueXY()).current
+  const move = (dx: number, dy: number) => ({
+    x: Math.max(-w * 0.29, Math.min(w * 0.29, offset.x + dx)),
+    y: Math.max(-height * 0.105, Math.min(height * 0.105, offset.y + dy)),
+  })
+  const drag = PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) + Math.abs(g.dy) > 8,
+    onPanResponderMove: (_, g) => pan.setValue(move(g.dx, g.dy)),
+    onPanResponderRelease: (_, g) => setOffset(move(g.dx, g.dy)),
+  })
+  const free = me.until > Date.now()
+  const shown = s.people.filter((p) => p.id === me.id || p.until > Date.now())
+  const count = shown.length - 1
+  const clusters = Array.from(new Set(shown.map((p) => (p.place < 0 ? 7 : p.place)))).map((spot) =>
+    shown
+      .filter((p) => (p.place < 0 ? 7 : p.place) === spot)
+      .sort((a, b) => Number(b.id === me.id) - Number(a.id === me.id)),
+  )
+  return (
+    <View style={{ flex: 1, overflow: 'hidden' }}>
+      <Animated.View
+        {...drag.panHandlers}
+        style={{ position: 'absolute', width: w, height, transform: pan.getTranslateTransform() }}
+      >
+        <Image
+          source={require('../assets/campus.png')}
+          resizeMode="stretch"
+          style={{
+            position: 'absolute',
+            top: (-height * 100) / 874,
+            left: (-129 * w) / 402,
+            width: (w * 660) / 402,
+            height: (height * 1074) / 874,
+          }}
+        />
+        {clusters.map((group, i) => {
+          const p = group[0]!
+          const self = p.id === me.id,
+            place = p.place < 0 ? 7 : p.place,
+            [x, y] = pins[place]!
+          const msg = s.messages
+            .filter((m) => m.src === p.id && !m.seen && m.kind === 'text')
+            .at(-1)
+          const left = Math.max(45, Math.min(w - 45, x * w))
+          return (
+            <Pop
+              key={p.id}
+              delay={i * 55}
+              style={{
+                position: 'absolute',
+                left: left - 48,
+                top: Math.max(top + 90, Math.min(height - bottom - 195, height * y - 39 * k)),
+                width: 96,
+                ...center,
+              }}
+            >
+              <Tap
+                label={self ? 'My profile' : 'Chat with ' + p.name}
+                onPress={() => open(self ? { page: 'profile' } : { page: 'chat', id: p.id })}
+                style={center}
+              >
+                {msg && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      bottom: '104%',
+                      width: Math.min(206, w - 20),
+                      left: Math.max(58 - left, Math.min(-55, w - left - 168)),
+                      ...center,
+                      backgroundColor: 'white',
+                      borderRadius: 22,
+                      padding: 8,
+                    }}
+                  >
+                    <T lines={1} size={13}>
+                      {msg.body}
+                    </T>
+                  </View>
+                )}
+                <Face p={p} size={72 * k} />
+                <View
+                  style={{
+                    borderRadius: 16,
+                    paddingHorizontal: 11,
+                    paddingVertical: 5,
+                    marginTop: -2,
+                    backgroundColor: self ? ink : '#fff',
+                    maxWidth: 100,
+                  }}
+                >
+                  <T lines={1} bold={1} size={14} color={self ? 'white' : ink}>
+                    {self ? 'You' : p.name}
+                  </T>
+                </View>
+              </Tap>
+              {group.length > 1 && (
+                <Tap
+                  label={'Friends at ' + places[place]}
+                  onPress={() => open({ page: 'place', id: place })}
+                  style={{
+                    ...row,
+                    position: 'absolute',
+                    right: -14,
+                    top: -10,
+                    backgroundColor: 'white',
+                    borderRadius: 24,
+                    padding: 4,
+                  }}
+                >
+                  <Face p={group[1]!} size={32} />
+                  <T size={12} bold={2}>
+                    +{group.length - 1}
+                  </T>
+                </Tap>
+              )}
+            </Pop>
+          )
+        })}
+      </Animated.View>
+      <View
+        style={{
+          ...row,
+          position: 'absolute',
+          top: top + 7,
+          left: 16,
+          right: 16,
+          justifyContent: 'space-between',
+        }}
+      >
+        <Tap
+          label="Change availability"
+          onPress={() => open({ page: 'status' })}
+          style={{
+            ...row,
+            backgroundColor: free ? green : '#fff',
+            borderBottomWidth: 4,
+            borderColor: free ? '#99bc1f' : '#dddde1',
+            borderRadius: 35,
+            paddingLeft: 19,
+            paddingRight: 3,
+            minWidth: 170,
+            height: 53,
+            justifyContent: 'space-between',
+          }}
+        >
+          <View
+            style={{
+              position: 'absolute',
+              top: 4,
+              left: 6,
+              height: 16,
+              width: 30,
+              borderTopLeftRadius: 20,
+              borderTopWidth: 3,
+              borderLeftWidth: 2,
+              borderColor: '#ffffffcc',
+            }}
+          />
+          <T bold={1} size={17}>
+            {free ? 'I’m free' : 'I’m busy'}
+          </T>
+          <Face p={me} size={45} />
+        </Tap>
+        <Tap
+          label="Recenter map"
+          style={{ ...center, backgroundColor: 'white', width: 49, height: 49, borderRadius: 30 }}
+          onPress={() => {
+            setOffset({ x: 0, y: 0 })
+            Animated.spring(pan, {
+              toValue: { x: 0, y: 0 },
+              useNativeDriver: Platform.OS !== 'web',
+            }).start()
+          }}
+        >
+          <Navigation color={ink} size={21} />
+        </Tap>
+      </View>
+      {!count && (
+        <Pop style={{ position: 'absolute', top: top + 94, alignSelf: 'center', width: '83%' }}>
+          <Tap
+            style={{ ...row, gap: 12, padding: 16, borderRadius: 28, backgroundColor: '#ffffffef' }}
+            onPress={() => open({ page: s.people.length === 1 ? 'profile' : 'status' })}
+          >
+            <Users size={21} color={ink} />
+            <View style={{ flex: 1 }}>
+              <T bold={2} lines={1}>
+                {s.circle}
+              </T>
+              <T size={14} color="#66666d">
+                {s.people.length === 1
+                  ? 'Invite friends to walk with you'
+                  : free
+                    ? 'Free at ' + places[me.place] + ' · Waiting for friends'
+                    : 'Choose a spot to meet friends'}
+              </T>
+            </View>
+            <Plus size={18} color={ink} />
+          </Tap>
+        </Pop>
+      )}
+      <Tap
+        label="Walk"
+        style={{
+          ...row,
+          position: 'absolute',
+          right: 18,
+          bottom: bottom + 83,
+          backgroundColor: ink,
+          borderRadius: 30,
+          gap: 8,
+          padding: 14,
+        }}
+        onPress={() => open({ page: 'walk' })}
+      >
+        <Footprints color={green} size={22} />
+        {!!s.walking && (
+          <T color="white" bold={1}>
+            Walking
+          </T>
+        )}
+      </Tap>
+    </View>
+  )
+}
+export function PlaceGroup({ id, notice }: { id: number; notice: string }) {
+  const { s, me, open } = useApp()
+  return (
+    <Sheet title={places[id]!} notice={notice} subtitle="Tap a friend to chat" plain>
+      {s.people
+        .filter((p) => p.id !== me.id && p.place === id && p.until > Date.now())
+        .map((p) => (
+          <Tap
+            key={p.id}
+            onPress={() => open({ page: 'chat', id: p.id })}
+            style={{ ...card, ...row }}
+          >
+            <Face p={p} />
+            <T bold={2}>{p.name}</T>
+          </Tap>
+        ))}
+    </Sheet>
+  )
+}

@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "CampusPal",
+    "slug": "campuspal",
+    "version": "1.0.0",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.allen739.campuspal"
+    },
+    "android": {
+      "package": "com.allen739.campuspal"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "CampusPal measures distance during a walk. Your GPS route stays on this device."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": false,
+          "microphonePermission": false,
+          "photosPermission": "Choose a photo to send in a private chat."
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "icon": "./assets/icon.png",
+    "orientation": "portrait"
+  }
+}

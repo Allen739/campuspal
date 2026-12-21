@@ -1,0 +1,308 @@
+import { useEffect, useRef, useState } from 'react'
+import { ActivityIndicator, Animated, AppState, BackHandler, Platform, View } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { StatusBar } from 'expo-status-bar'
+import { useFonts } from 'expo-font'
+import { Inter_400Regular as Body } from '@expo-google-fonts/inter/400Regular'
+import { Inter_500Medium as Medium } from '@expo-google-fonts/inter/500Medium'
+import { Inter_600SemiBold as Strong } from '@expo-google-fonts/inter/600SemiBold'
+import { Nunito_800ExtraBold as Round } from '@expo-google-fonts/nunito/800ExtraBold'
+import { MapPin, ChartNoAxesColumn, MessagesSquare, Store } from 'lucide-react-native'
+import { post, readToken, saveToken } from './src/api'
+import {
+  Button,
+  center,
+  Context,
+  ink,
+  muted,
+  pale,
+  row,
+  T,
+  Tap,
+  useApp,
+  useSize,
+  type Layer,
+} from './src/ui'
+import { type Snapshot } from './src/model'
+import { SignIn, Profile, Stats, Status } from './src/Account'
+import { PlaceGroup } from './src/Map'
+import { Campus } from './src/Map'
+import { Leaderboard, Badges } from './src/Leaderboard'
+import { Chats, Chat } from './src/Chat'
+import { Shop, Wardrobe } from './src/Shop'
+import { useTracker, Walk } from './src/Walk'
+
+function Tabs({ tab }: { tab: number }) {
+  const { s, me, go } = useApp(),
+    { w, bottom } = useSize()
+  const unread = s.messages.filter((m) => m.dst === me.id && !m.seen).length
+  const x = useRef(new Animated.Value(tab)).current,
+    unit = (w - 48) / 4
+  useEffect(() => {
+    Animated.spring(x, {
+      toValue: tab,
+      damping: 18,
+      stiffness: 260,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start()
+  }, [tab, x])
+  return (
+    <View
+      style={{
+        ...row,
+        position: 'absolute',
+        bottom,
+        left: 20,
+        right: 20,
+        borderRadius: 35,
+        padding: 4,
+        backgroundColor: '#fffffffa',
+        boxShadow: '0 5px 20px #1a203008',
+      }}
+    >
+      <Animated.View
+        style={{
+          position: 'absolute',
+          left: 4,
+          backgroundColor: '#ededee',
+          borderRadius: 36,
+          width: unit,
+          height: 56,
+          transform: [{ translateX: Animated.multiply(x, unit) }],
+        }}
+      />
+      {[MapPin, ChartNoAxesColumn, MessagesSquare, Store].map((Icon, i) => {
+        const color = tab === i ? ink : '#8b8b91',
+          name = ['Map', 'Leaderboard', 'Chats', 'Shop'][i]!
+        return (
+          <Tap
+            key={name}
+            label={name}
+            onPress={() => go(i)}
+            style={{ ...center, gap: 4, height: 56, width: unit }}
+          >
+            <Icon
+              color={color}
+              size={20}
+              strokeWidth={i === 1 ? 4 : 2.7}
+              fill={i === 2 ? color : 'none'}
+            />
+            <T bold={1} size={w < 365 ? 10 : 12} color={color}>
+              {name}
+            </T>
+            {i === 2 && !!unread && (
+              <View
+                style={{
+                  ...center,
+                  position: 'absolute',
+                  top: 5,
+                  right: unit * 0.23,
+                  minWidth: 19,
+                  height: 19,
+                  borderRadius: 15,
+                  backgroundColor: '#ff5b20',
+                  borderWidth: 1.5,
+                  borderColor: 'white',
+                }}
+              >
+                <T size={10} color="white" bold={2}>
+                  {unread}
+                </T>
+              </View>
+            )}
+          </Tap>
+        )
+      })}
+    </View>
+  )
+}
+function Home({ token, exit }: { token: string; exit: () => void }) {
+  const [data, set] = useState<Snapshot>(),
+    [offline, flag] = useState(false),
+    [tab, select] = useState(0),
+    [layer, open] = useState<Layer | null>(null),
+    [notice, message] = useState('')
+  const number = useRef(0),
+    latest = useRef(0),
+    timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  function notify(t: string) {
+    if (timer.current) clearTimeout(timer.current)
+    message(t)
+    timer.current = setTimeout(() => message(''), 3200)
+  }
+  function go(i: number) {
+    open(null)
+    select(i)
+  }
+  async function send(path: string, p: object = {}) {
+    const n = ++number.current
+    try {
+      const { state } = await post(path, token, p)
+      if (n >= latest.current) {
+        set(state)
+        latest.current = n
+        flag(false)
+      }
+      return state
+    } catch (e) {
+      if ((e as { status?: number }).status === 401) exit()
+      else if (path === 'state') flag(true)
+      else notify((e as Error).message)
+    }
+  }
+  useEffect(() => {
+    let active = true,
+      pending = false
+    async function sync() {
+      if (!active || pending || AppState.currentState === 'background') return
+      pending = true
+      await send('state')
+      pending = false
+    }
+    void sync()
+    const id = setInterval(sync, 3000)
+    const sub = AppState.addEventListener('change', (mode) => {
+      if (mode === 'active') void sync()
+    })
+    return () => {
+      active = false
+      sub.remove()
+      clearInterval(id)
+      if (timer.current) clearTimeout(timer.current)
+    }
+  }, [token])
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!tab) return false
+      go(0)
+      return true
+    })
+    return () => sub.remove()
+  }, [tab])
+  if (!data)
+    return (
+      <View style={{ flex: 1, ...center, gap: 18, padding: 25 }}>
+        {offline ? (
+          <>
+            <T>Can’t reach your circle. Reconnecting…</T>
+            <Button onPress={() => send('state')}>Retry</Button>
+            <Button light onPress={exit}>
+              Sign out on this device
+            </Button>
+          </>
+        ) : (
+          <ActivityIndicator />
+        )}
+      </View>
+    )
+  const me = data.people.find((p) => p.id === data.id)!
+  return (
+    <Context.Provider
+      value={{
+        me,
+        s: data,
+        open,
+        go,
+        send,
+        notify,
+        photo: async (id) => (await post('photo', token, { message: id })).uri,
+        logout: async (password) => {
+          try {
+            await post(password ? 'delete' : 'logout', token, { password })
+            exit()
+          } catch (e) {
+            notify((e as Error).message)
+          }
+        },
+      }}
+    >
+      <Screen tab={tab} layer={layer} notice={notice} offline={offline} />
+    </Context.Provider>
+  )
+}
+function Screen({
+  tab,
+  layer,
+  notice,
+  offline,
+}: {
+  tab: number
+  layer: Layer | null
+  notice: string
+  offline: boolean
+}) {
+  const { s } = useApp(),
+    tracker = useTracker(s),
+    friend = s.people.find((p) => p.id === layer?.id)
+  const Page = [Campus, Leaderboard, Chats, Shop][tab]!
+  return (
+    <>
+      <Page />
+      <Tabs tab={tab} />
+      {(notice || offline) && !layer && (
+        <View
+          pointerEvents="none"
+          style={{
+            ...center,
+            position: 'absolute',
+            bottom: 107,
+            alignSelf: 'center',
+            maxWidth: '92%',
+            backgroundColor: ink,
+            padding: 14,
+            borderRadius: 30,
+          }}
+        >
+          <T color="white">{notice || 'Offline · Reconnecting…'}</T>
+        </View>
+      )}
+      {layer?.page === 'place' && <PlaceGroup id={layer.id!} notice={notice} />}
+      {layer?.page === 'status' && <Status notice={notice} />}
+      {layer?.page === 'profile' && <Profile notice={notice} />}
+      {layer?.page === 'chat' && friend && <Chat key={friend.id} p={friend} notice={notice} />}
+      {layer?.page === 'badges' && <Badges start={layer.id ?? 2} notice={notice} />}
+      {layer?.page === 'walk' && <Walk notice={notice} tracker={tracker} friend={layer.id} />}
+      {layer?.page === 'stats' && <Stats notice={notice} />}
+      {layer?.page === 'wardrobe' && <Wardrobe notice={notice} />}
+    </>
+  )
+}
+export default function App() {
+  const [ready, error] = useFonts({ Body, Medium, Strong, Round })
+  const [token, set] = useState<string | null>(null)
+  useEffect(() => {
+    readToken()
+      .then((t) => set(t || ''))
+      .catch(() => set(''))
+  }, [])
+  async function start(t: string) {
+    await saveToken(t)
+    set(t)
+  }
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <View style={{ flex: 1, alignItems: 'center', backgroundColor: '#e4e4ea' }}>
+        <View
+          style={{
+            flex: 1,
+            width: '100%',
+            maxWidth: 540,
+            overflow: 'hidden',
+            backgroundColor: pale,
+          }}
+        >
+          {token === null || (!ready && !error) ? (
+            <View style={{ flex: 1, ...center }}>
+              <ActivityIndicator color={muted} />
+            </View>
+          ) : token ? (
+            <Home token={token} exit={() => void start('')} />
+          ) : (
+            <SignIn start={start} />
+          )}
+        </View>
+      </View>
+    </SafeAreaProvider>
+  )
+}
