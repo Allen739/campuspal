@@ -1,9 +1,10 @@
-import { useState, useRef, useContext } from 'react'
+import { useEffect, useState, useRef, useContext } from 'react'
 import { View, Image, Animated, PanResponder, Platform } from 'react-native'
 import {
   Navigation,
   Footprints,
   Wind,
+  Paintbrush,
   Moon,
   Sun,
   ZoomIn,
@@ -55,6 +56,23 @@ export function Campus({ meters = 0 }: { meters?: number }) {
   const { me, s, open } = useApp(),
     { w, height, top, bottom, k } = useSize()
   const j = s.journey
+  const arrival = useRef(new Animated.Value(1)).current
+  const prior = useRef(j.island)
+  useEffect(() => {
+    if (prior.current === j.island) return
+    prior.current = j.island
+    reset(1)
+    if (reduce) return
+    arrival.setValue(1.24)
+    const animation = Animated.spring(arrival, {
+      toValue: 1,
+      damping: 18,
+      stiffness: 125,
+      useNativeDriver: Platform.OS !== 'web',
+    })
+    animation.start()
+    return () => animation.stop()
+  }, [j.island])
   const v = voyage(j.total)
   const stage = j.island < v.level ? 3 : Math.floor(v.fraction * 3)
   const hour = new Date().getHours()
@@ -118,10 +136,11 @@ export function Campus({ meters = 0 }: { meters?: number }) {
         {...drag.panHandlers}
         style={{ position: 'absolute', width: w, height, transform: pan.getTranslateTransform() }}
       >
-        <View
+        <Animated.View
           key={j.island}
           style={{
             position: 'absolute',
+            transform: [{ scale: arrival }],
             top: height * (0.5 - 0.614416 * zoom),
             left: w * (0.5 - 0.8208955 * zoom),
             width: (w * 660 * zoom) / 402,
@@ -137,13 +156,12 @@ export function Campus({ meters = 0 }: { meters?: number }) {
               style={{ width: '100%', height: '100%' }}
             />
           )}
-        </View>
+        </Animated.View>
         {!!j.island && (
           <>
             <Tap
               label="Visit cottage"
-              children={null}
-              onPress={() => open({ page: 'atlas' })}
+              onPress={() => open({ page: 'cottage' })}
               style={{
                 position: 'absolute',
                 left: w * (0.5 - 0.24 * zoom) - 34,
@@ -151,10 +169,15 @@ export function Campus({ meters = 0 }: { meters?: number }) {
                 width: 68,
                 height: 68,
               }}
-            />
+            >
+              <View
+                style={{ ...tool, width: 30, height: 30, marginTop: -7, alignSelf: 'flex-end' }}
+              >
+                <Paintbrush color={ink} size={16} />
+              </View>
+            </Tap>
             <Tap
               label="Focus at landmark"
-              children={null}
               onPress={() => open({ page: 'focus' })}
               style={{
                 position: 'absolute',
@@ -163,7 +186,13 @@ export function Campus({ meters = 0 }: { meters?: number }) {
                 width: 68,
                 height: 82,
               }}
-            />
+            >
+              <View
+                style={{ ...tool, width: 30, height: 30, alignSelf: 'flex-end', marginRight: -12 }}
+              >
+                <Wind color={ink} size={16} />
+              </View>
+            </Tap>
           </>
         )}
         {clusters.map((group, i) => {
@@ -178,7 +207,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
           const Icon = icons[p.activity]!
           const active = p.until > Date.now()
           const point =
-            (Math.max(top + 90, Math.min(height - bottom - 222, height * y - 39 * k)) -
+            (Math.max(top + 90, Math.min(height - bottom - 249, height * y - 39 * k)) -
               height * 0.5) *
               zoom +
             height * 0.5
@@ -421,7 +450,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
             onPress={() => open({ page: 'free' })}
           >
             <View style={{ ...row, marginLeft: 9 }}>
-              {freePals.slice(0, w < 400 ? 1 : 2).map((p) => (
+              {freePals.slice(0, w < 420 ? 1 : 2).map((p) => (
                 <View key={p.id} style={{ marginLeft: -9 }}>
                   <Face p={p} size={30} />
                 </View>

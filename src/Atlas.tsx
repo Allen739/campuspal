@@ -1,3 +1,4 @@
+import { Island } from './Island'
 import { useState, useEffect, useRef, useContext } from 'react'
 import { View, Animated, Easing } from 'react-native'
 import {
@@ -10,6 +11,16 @@ import {
   Wind,
   Compass,
   House,
+  Trees,
+  Flower2,
+  Snowflake,
+  Cloud,
+  MoonStar,
+  TrainFront,
+  Waves,
+  Sailboat,
+  Sun,
+  School,
 } from 'lucide-react-native'
 import { destination, voyage, roofs, sessions, type Journey } from './journey'
 import {
@@ -208,6 +219,47 @@ export function Focus({ notice }: { notice: string }) {
     </Sheet>
   )
 }
+function Postcard({ index }: { index: number }) {
+  const { w } = useSize()
+  const { s } = useApp()
+  const biome = destination(index).biome
+  const width = w - 72
+  // Centre on the landmark and the cottage, using the same camera and art as the full map.
+  return (
+    <View style={{ width: '100%', height: width * 0.66, borderRadius: 24, overflow: 'hidden' }}>
+      <View
+        style={{
+          position: 'absolute',
+          width: width * 1.64,
+          height: width * 2.67,
+          left: -width * 0.32,
+          top: -width * 0.82,
+        }}
+      >
+        <Island island={index} night={biome === 9 || biome === 7} roof={s.journey.roof} stage={2} />
+      </View>
+    </View>
+  )
+}
+export function Preview({ index, notice }: { index: number; notice: string }) {
+  const { s, open } = useApp()
+  const world = destination(index)
+  const left = world.at - s.journey.total
+  return (
+    <Sheet
+      title={world.name}
+      notice={notice}
+      subtitle={left > 0 ? spark(left) + ' to unlock' : 'Now unlocked'}
+    >
+      <Postcard index={index} />
+      <T style={{ lineHeight: 23 }}>{world.story}</T>
+      {left > 0 && <Button onPress={() => open({ page: 'focus' })}>Earn sparks with focus</Button>}
+      <Button light onPress={() => open({ page: 'atlas', id: index })}>
+        Back to atlas
+      </Button>
+    </Sheet>
+  )
+}
 export function Reward({ notice, earned }: { notice: string; earned: number }) {
   const { s, open, send } = useApp()
   const { level, here, next, left } = voyage(s.journey.total)
@@ -219,11 +271,15 @@ export function Reward({ notice, earned }: { notice: string; earned: number }) {
       subtitle={s.circle}
     >
       <View style={{ ...center, ...card, backgroundColor: '#eefad2' }}>
-        <Pop>
-          <Float lift={8}>
-            <Badge id={[2, 6, 1, 5, 7, 8, 0, 3, 2, 8][here.biome]!} size={129} />
-          </Float>
-        </Pop>
+        {unlocked ? (
+          <Postcard index={level} />
+        ) : (
+          <Pop>
+            <Float lift={8}>
+              <Badge id={[2, 6, 1, 5, 7, 8, 0, 3, 2, 8][here.biome]!} size={129} />
+            </Float>
+          </Pop>
+        )}
         <T size={27} bold={3}>
           {unlocked ? here.name : '+' + spark(earned)}
         </T>
@@ -249,15 +305,14 @@ export function Reward({ notice, earned }: { notice: string; earned: number }) {
     </Sheet>
   )
 }
-export function Atlas({ notice }: { notice: string }) {
+export function Atlas({ notice, start }: { notice: string; start?: number }) {
   const { s, open, send, me } = useApp(),
     j = s.journey
   const { level, here, next, left, fraction } = voyage(j.total)
-  const [page, turn] = useState(Math.floor(Math.max(j.island, level) / 5))
-  const { w } = useSize()
+  const [page, turn] = useState(Math.floor((start ?? level) / 5))
   const [busy, set] = useState(false)
-  const lastPage = Math.floor((level + 5) / 5)
-  const selected = destination(j.island)
+  const lastPage = Math.max(1, Math.floor((level + 1) / 5))
+
   const choices = Array.from({ length: 5 }, (_, i) => page * 5 + i)
   async function travel(island: number) {
     if (island !== j.island) {
@@ -282,7 +337,7 @@ export function Atlas({ notice }: { notice: string }) {
             </T>
           </View>
           <Float>
-            <Badge size={65} id={here.biome % 9} />
+            <Face p={me} size={65} />
           </Float>
         </View>
         <View style={{ height: 9, borderRadius: 10, backgroundColor: '#ffffffa8' }}>
@@ -344,13 +399,25 @@ export function Atlas({ notice }: { notice: string }) {
       {choices.map((i) => {
         const world = destination(i),
           locked = i > level
+        const Symbol = [
+          School,
+          Sailboat,
+          Trees,
+          Waves,
+          Sun,
+          Snowflake,
+          Cloud,
+          MoonStar,
+          Flower2,
+          TrainFront,
+        ][world.biome]!
         const Icon = locked ? LockKeyhole : i === j.island ? Check : ChevronRight
         return (
           <Tap
             key={i}
-            label={(locked ? 'Locked ' : 'Visit ') + world.name}
-            disabled={locked || busy}
-            onPress={() => travel(i)}
+            label={(locked ? 'Preview ' : 'Visit ') + world.name}
+            disabled={busy}
+            onPress={() => (locked ? open({ page: 'preview', id: i }) : travel(i))}
             style={{
               ...card,
               ...row,
@@ -379,7 +446,7 @@ export function Atlas({ notice }: { notice: string }) {
                 ][world.biome],
               }}
             >
-              <Badge id={[2, 6, 1, 5, 7, 8, 0, 3, 2, 8][world.biome]!} size={43} />
+              <Symbol color={ink} size={26} strokeWidth={2.2} />
             </View>
             <View style={{ flex: 1 }}>
               <T bold={2} size={16}>
@@ -387,7 +454,7 @@ export function Atlas({ notice }: { notice: string }) {
               </T>
               <T size={13} color="#56565a">
                 {locked
-                  ? spark(world.at - j.total) + ' to go'
+                  ? spark(world.at - j.total) + ' · Preview'
                   : i === j.island
                     ? 'Visiting now'
                     : 'Travel here'}
@@ -405,6 +472,11 @@ export function Atlas({ notice }: { notice: string }) {
       {page !== Math.floor(level / 5) && (
         <Button light onPress={() => turn(Math.floor(level / 5))}>
           Latest discovery
+        </Button>
+      )}
+      {!!j.island && (
+        <Button light onPress={() => open({ page: 'cottage' })}>
+          Paint my cottage
         </Button>
       )}
       <View style={card}>
@@ -427,6 +499,17 @@ export function Atlas({ notice }: { notice: string }) {
           Invite friends
         </Button>
       </View>
+    </Sheet>
+  )
+}
+export function CottageSheet({ notice }: { notice: string }) {
+  const { s, open, send } = useApp()
+  const { w } = useSize()
+  const j = s.journey,
+    selected = destination(j.island)
+  return (
+    <Sheet notice={notice} title="At home" subtitle={selected.name}>
+      {!!j.island && <Postcard index={j.island} />}
       {!!j.island && (
         <View style={card}>
           <View style={{ ...row, gap: 8 }}>
@@ -456,6 +539,11 @@ export function Atlas({ notice }: { notice: string }) {
           </View>
         </View>
       )}
+
+      <Button onPress={() => open(null)}>Back to the map</Button>
+      <Button light onPress={() => open({ page: 'atlas' })}>
+        Explore worlds
+      </Button>
     </Sheet>
   )
 }

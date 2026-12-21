@@ -66,6 +66,8 @@ export type Layer = {
     | 'walk'
     | 'wardrobe'
     | 'atlas'
+    | 'preview'
+    | 'cottage'
     | 'reward'
     | 'focus'
   id?: number

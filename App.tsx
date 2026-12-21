@@ -1,4 +1,4 @@
-import { Atlas, Focus, Reward } from './src/Atlas'
+import { Atlas, CottageSheet, Preview, Focus, Reward } from './src/Atlas'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Animated, AppState, BackHandler, Platform, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -277,7 +277,9 @@ function Screen({
           <T color="white">{notice || 'Offline · Reconnecting…'}</T>
         </View>
       )}
-      {layer?.page === 'atlas' && <Atlas notice={notice} />}
+      {layer?.page === 'atlas' && <Atlas notice={notice} start={layer.id} />}
+      {layer?.page === 'cottage' && <CottageSheet notice={notice} />}
+      {layer?.page === 'preview' && <Preview notice={notice} index={layer.id!} />}
       {layer?.page === 'focus' && <Focus notice={notice} />}
       {layer?.page === 'reward' && <Reward notice={notice} earned={layer.id!} />}
       {layer?.page === 'free' && <FreeNow notice={notice} />}
