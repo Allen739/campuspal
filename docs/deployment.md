@@ -4,6 +4,18 @@
 
 The simplest setup runs **one Node 24 process** serving the API and the exported web app on the same origin. Mobile clients point to this origin. SQLite needs persistent local storage. Circle update listeners and rate limits live in process memory, so additional replicas would require shared coordination.
 
+## Private Android beta
+
+1. Create a **Free** Neon PostgreSQL project and a **Free** Render web service in the same region. Use a workspace with paid usage blocked. Check account limits before each build. An exhausted free quota can interrupt service.
+2. Grant Render access to this repository through Git Deployment Credentials. Select `main`, the root [Dockerfile](../Dockerfile), one instance, manual deploys and `/health`. [render.yaml](../render.yaml) records the equivalent Blueprint settings.
+3. Set `DATABASE_URL` in Render with the private Neon connection string. Leave TLS enabled. Never include this string in Expo, the APK, a screenshot or the repository.
+4. Verify `https://<service>.onrender.com/health` and sign in on two clients. Check a shared spark and a world visit. The free web service can sleep. Persistent data lives in PostgreSQL.
+5. Share only the signed APK and public HTTPS origin with invited testers. The organizer creates a circle and shares its code privately. Use distinct accounts on each device.
+
+A standalone release built without `EXPO_PUBLIC_API_URL` asks for an HTTPS Render origin. It checks the CampusPal health response before saving the address in SecureStore. Verify the domain with the organizer before entering credentials. An APK built with a fixed origin skips this step. Development builds continue to use Metro host discovery.
+
+The private beta targets ARM64 Android phones running Android 7 or newer. No Expo Go installation is needed. Keep the signing key private and use it again for in-place updates. A different signing key requires uninstalling the previous build. Finish any active walk first.
+
 ## Start the service
 
 From a checkout with Node 24 and npm, run `npm ci` then `npm run web`. The command builds the web client into `dist/` and serves it on port 8787. On later starts, `npm run server` serves the existing export. Set `PORT` before launching to change the standalone server port.
@@ -16,7 +28,7 @@ docker run -d --name campuspal --restart unless-stopped -p 127.0.0.1:8787:8787 -
 curl -fsS http://127.0.0.1:8787/health
 ```
 
-The health endpoint checks SQLite and returns `{"ok":true}`. The container runs as the Node user. Ensure any bind mount is writable by that user. Keep the data volume when replacing a container.
+The health endpoint checks SQLite and returns `{"ok":true,"service":"campuspal","version":1}`. The container runs as the Node user. Ensure any bind mount is writable by that user. Keep the data volume when replacing a container.
 
 ## Upgrade a circle
 
@@ -30,7 +42,7 @@ Deploy the API and bundled web client together. The native app needs the updated
 
 - Put the service behind HTTPS and keep the database directory outside the served `dist/` directory. Use one origin for the web client and `/api/`.
 - Forward the Authorization header, allow POST bodies up to the application limit of 1,500,000 bytes and disable caching for API traffic. Avoid logging request bodies or tokens.
-- Allow the server to hold a `POST /api/changes` request for ten seconds. The client cancels after fifteen seconds. A proxy read timeout above fifteen seconds leaves room for normal delays.
+- Allow the server to hold a `POST /api/changes` request for ten seconds. The client allows eighteen seconds for the update request and up to ninety seconds for sign-in, registration and initial sync while a free service wakes up.
 - Sign-up and login limits use the immediate peer IP. A reverse proxy can make clients share one quota. Review throttling before opening registration to larger groups.
 - Back up `data/campus.sqlite` using SQLite-aware backups, or stop the service and copy the entire data directory. Rehearse restoring a backup in isolation. Startup applies additive schema changes. Take a backup before upgrades and pair a rollback with a compatible database.
 

@@ -1,11 +1,5 @@
 <p align="center">
-  <img src="assets/icon.png" width="88" alt="CampusPal mascot in a green hat">
-</p>
-
-<h1 align="center">CampusPal</h1>
-
-<p align="center">
-  <strong>Walk to class. Focus between lectures. Take your friends somewhere new.</strong>
+  <img src="docs/screenshots/cover.jpg" width="100%" alt="CampusPal · Walk, focus and discover new worlds with your circle">
 </p>
 
 <p align="center">
@@ -13,6 +7,7 @@
 </p>
 
 <p align="center">
+  <a href="#android-beta">Android beta</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#the-atlas">Worlds</a> ·
   <a href="docs/local-development.md">Local development</a> ·
@@ -20,15 +15,23 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/map.png" width="30%" alt="A group of friends catching up on Campus Green">
-  <img src="docs/screenshots/garden.png" width="30%" alt="Koi Garden with its cherry trees, arched bridge and pagoda">
-  <img src="docs/screenshots/city.png" width="30%" alt="Neon Crossing at night with a train and friends at different spots">
-</p>
-
 A little boat is waiting on the lake at **Campus Green**. One spark takes your circle to **Baobab Bay**. You can earn it in 15 seconds. Later, a friend walks to class and another settles down to study. By the time you come back, the circle might have opened **Koi Garden**.
 
 CampusPal gives a private group of up to 32 people a shared illustrated world. You can start on your own. Discoveries belong to everyone and each person chooses where to visit. You can spend kilometres on glasses, send gifts and take days off without losing a single island.
+
+<p align="center">
+  <img src="docs/screenshots/welcome.png" width="30%" alt="CampusPal by night">
+  <img src="docs/screenshots/voyage.gif" width="30%" alt="From a short focus session to collecting a spark, opening the postcard and visiting Baobab Bay">
+  <img src="docs/screenshots/garden.png" width="30%" alt="A visit to Koi Garden">
+</p>
+
+<p align="center"><em>The first crossing, recorded in the app with the countdown shortened for playback.</em></p>
+
+## Android beta
+
+Install the signed ARM64 APK shared by your organizer. If the app asks for a server, paste the organizer’s HTTPS Render address. Then choose **Create a circle** or **Join with a code**. The server address connects everyone to the same installation. The private code selects your group.
+
+The first request can take a minute when the free service has been idle. For hosting, signing and phone testing, see the [beta guide](docs/deployment.md#private-android-beta).
 
 ## Quick start
 
@@ -62,7 +65,7 @@ Focus works without GPS. Once a timer starts, you can put your phone away and re
 
 <p align="center">
   <img src="docs/screenshots/atlas.png" width="30%" alt="World atlas showing progress and previews">
-  <img src="docs/screenshots/night.png" width="30%" alt="Campus at night with lights and available friends">
+  <img src="docs/screenshots/city.png" width="30%" alt="The train passing through Neon Crossing at night">
   <img src="docs/screenshots/beyond.png" width="30%" alt="A numbered island beyond the named worlds">
 </p>
 
@@ -97,7 +100,8 @@ As the circle approaches each crossing, details appear in the newest world, from
 - **Make your pal yours.** Wear a badge, try an accessory or send a friend a gift. The leaderboard uses distance walked, so shopping never reduces your rank.
 
 <p align="center">
-  <a href="docs/screenshots/welcome.png">Welcome</a> ·
+  <a href="docs/screenshots/map.png">Campus by day</a> ·
+  <a href="docs/screenshots/night.png">Campus at night</a> ·
   <a href="docs/screenshots/gift.png">Gifting</a> ·
   <a href="docs/screenshots/week.png">Weekly recap</a>
 </p>

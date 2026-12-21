@@ -28,7 +28,7 @@ The repository is private. Authenticate Git with an account that has access. If 
 
 Each command starts an API on port 8787 by default. Stop the previous command with **Ctrl+C** before switching. The two development commands also run Metro on 8081. Fast Refresh picks up client edits. Restart the command for server or environment changes.
 
-For a quick check, open [the health endpoint](http://127.0.0.1:8787/health). A ready API returns `{"ok":true}`. From a terminal with curl you can run the following.
+For a quick check, open [the health endpoint](http://127.0.0.1:8787/health). A ready API returns `{"ok":true,"service":"campuspal","version":1}`. From a terminal with curl you can run the following.
 
 ```sh
 curl -fsS http://127.0.0.1:8787/health
