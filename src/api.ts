@@ -4,7 +4,11 @@ import * as SecureStore from 'expo-secure-store'
 import type { Snapshot } from './model'
 const host = Constants.expoConfig?.hostUri?.split(':')[0] || 'localhost'
 const server =
-  process.env.EXPO_PUBLIC_API_URL || (Platform.OS === 'web' ? '' : 'http://' + host + ':8787')
+  Platform.OS === 'web'
+    ? __DEV__
+      ? 'http://127.0.0.1:8787'
+      : ''
+    : process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, '') || 'http://' + host + ':8787'
 const slot = 'campuspal.session'
 export async function readToken() {
   return Platform.OS === 'web' ? localStorage.getItem(slot) : SecureStore.getItemAsync(slot)

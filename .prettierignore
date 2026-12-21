@@ -1,0 +1,6 @@
+dist/
+data/
+ios/
+android/
+.expo/
+package-lock.json

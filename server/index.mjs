@@ -21,7 +21,7 @@ function index(n, count) {
   check(Number.isInteger(n) && n >= 0 && n < count)
   return n
 }
-export function createApp(file = 'data/campus.sqlite', now = Date.now) {
+export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWeb = false } = {}) {
   const db = new DatabaseSync(file)
   db.exec(`PRAGMA journal_mode=WAL;
  CREATE TABLE IF NOT EXISTS circles(code TEXT PRIMARY KEY,title TEXT);
@@ -547,6 +547,27 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now) {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     try {
       const path = new URL(req.url, 'http://localhost').pathname
+      if (req.method === 'GET' && path === '/health') {
+        get('SELECT 1')
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify({ ok: true }))
+        return
+      }
+      // Only local Metro development needs cross-origin API requests.
+      if (
+        localWeb &&
+        path.startsWith('/api/') &&
+        ['http://localhost:8081', 'http://127.0.0.1:8081'].includes(req.headers.origin)
+      ) {
+        res.setHeader('Access-Control-Allow-Origin', req.headers.origin)
+        res.setHeader('Vary', 'Origin')
+        if (req.method === 'OPTIONS') {
+          res.setHeader('Access-Control-Allow-Methods', 'POST')
+          res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization')
+          res.writeHead(204).end()
+          return
+        }
+      }
       if (req.method === 'GET') {
         const root = resolve('dist'),
           file = resolve(root, '.' + (path === '/' ? '/index.html' : path))

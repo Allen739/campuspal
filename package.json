@@ -9,12 +9,16 @@
     "ios": "expo start --ios",
     "web": "expo export --platform web && node server/index.mjs",
     "typecheck": "tsc --noEmit",
-    "bundle": "expo export --platform all",
-    "check": "npm run typecheck && npm test && npm run bundle",
+    "bundle": "expo export --platform all --max-workers 4",
+    "check": "npm run format:check && npm run typecheck && npm test && npm run bundle",
     "server": "node server/index.mjs",
     "test": "node --test tests/*.test.mjs",
     "dev": "node server/dev.mjs",
-    "test:ui": "expo export --platform web && node tests/mobile.cjs"
+    "test:ui": "expo export --platform web && node tests/mobile.cjs",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"server/*.mjs\" \"tests/*.{cjs,mjs}\" App.tsx index.ts",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"server/*.mjs\" \"tests/*.{cjs,mjs}\" App.tsx index.ts",
+    "dev:web": "node server/dev.mjs --web",
+    "verify": "npm run check && node tests/mobile.cjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
@@ -45,9 +49,12 @@
     "@types/node": "^24.19.5",
     "@types/react": "~19.3.0",
     "playwright": "^1.62.1",
+    "prettier": "3.10.3",
     "typescript": "~6.0.3"
   },
   "engines": {
     "node": ">=24"
-  }
+  },
+  "type": "module",
+  "description": "Meet up, walk together and earn accessories in a private campus circle."
 }

@@ -17,3 +17,6 @@ coverage/
 
 /data/
 *.sqlite*
+
+!.env.example
+/screenshots/

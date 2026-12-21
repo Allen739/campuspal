@@ -8,3 +8,8 @@ data
 ios
 android
 *.log
+
+docs
+screenshots
+tests
+.github
