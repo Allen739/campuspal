@@ -3,6 +3,7 @@ services:
     name: campuspal
     runtime: docker
     plan: free
+    region: frankfurt
     autoDeployTrigger: "off"
     healthCheckPath: /health
     envVars:
