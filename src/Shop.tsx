@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { View, Animated, PanResponder, Platform } from 'react-native'
-import { Store, Check } from 'lucide-react-native'
+import { feedback, Float } from './Motion'
+import { Store, Check, Gift } from 'lucide-react-native'
 import Svg, { Rect, Path, Circle } from 'react-native-svg'
 import { Title } from './Leaderboard'
 import {
@@ -93,7 +94,9 @@ function Item({ id, d, select }: { id: number; d: number; select: () => void }) 
     >
       <Animated.View style={{ transform: pan.getTranslateTransform() }}>
         <Tap label={products[id]} onPress={select}>
-          <Accessory id={id} size={big ? d * 0.32 : d * 0.195} />
+          <Float seed={id} lift={held ? 0 : 3}>
+            <Accessory id={id} size={big ? d * 0.32 : d * 0.195} />
+          </Float>
         </Tap>
       </Animated.View>
     </View>
@@ -119,7 +122,15 @@ export function Shop() {
         <Pop style={{ width: d, height: d * 0.81 }}>
           <Stall />
           {products.map((_, i) => (
-            <Item key={i} d={d} id={i} select={() => set(i)} />
+            <Item
+              key={i}
+              d={d}
+              id={i}
+              select={() => {
+                feedback()
+                set(i)
+              }}
+            />
           ))}
           <View
             style={{
@@ -173,7 +184,10 @@ export function Shop() {
               style={{ flexShrink: 1 }}
               disabled={!owned && s.balance < costs[tryOn]!}
               onPress={async () => {
-                if (await send(owned ? 'equip' : 'buy', { item: equipped ? -1 : tryOn })) set(-1)
+                if (await send(owned ? 'equip' : 'buy', { item: equipped ? -1 : tryOn })) {
+                  feedback(true)
+                  set(-1)
+                }
               }}
             >
               {owned
@@ -184,6 +198,13 @@ export function Shop() {
                   ? 'Walk ' + distance(costs[tryOn]! - s.balance) + ' more'
                   : 'Buy for ' + costs[tryOn]! / 1000 + ' km'}
             </Button>
+            <Tap
+              label="Gift this item"
+              onPress={() => open({ page: 'gift', id: tryOn })}
+              style={{ ...center, width: 48, height: 48, borderRadius: 24, backgroundColor: green }}
+            >
+              <Gift size={23} color={ink} />
+            </Tap>
           </>
         )}
       </View>
@@ -216,6 +237,75 @@ export function Wardrobe({ notice }: { notice: string }) {
         </Tap>
       ))}
       <Button onPress={() => open({ page: 'walk' })}>Take a walk</Button>
+    </Sheet>
+  )
+}
+
+export function SendGift({ item, notice }: { item: number; notice: string }) {
+  const { s, me, send, open } = useApp()
+  const [to, pick] = useState(0),
+    [sending, setSending] = useState(false)
+  const cost = costs[item]!
+  const friends = s.people.filter((p) => p.id !== me.id)
+  const friend = friends.find((p) => p.id === to)
+  async function give() {
+    setSending(true)
+    if (await send('gift', { to, item })) {
+      feedback(true)
+      open({ page: 'chat', id: to })
+    } else setSending(false)
+  }
+  return (
+    <Sheet
+      title={'Gift ' + products[item]!.toLowerCase()}
+      subtitle={distance(s.balance) + ' to spend'}
+      notice={notice}
+      icon={<Accessory size={68} id={item} />}
+    >
+      {friends.length === 0 ? (
+        <Button onPress={() => open({ page: 'profile' })}>Invite a friend</Button>
+      ) : (
+        <>
+          <T color={muted}>
+            Pick a friend to preview their new look. The gift goes straight to their wardrobe.
+          </T>
+          <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
+            {friends.map((p) => (
+              <Tap
+                key={p.id}
+                label={'Gift to ' + p.name}
+                onPress={() => pick(p.id)}
+                style={{
+                  ...center,
+                  backgroundColor: to === p.id ? green : pale,
+                  borderRadius: 23,
+                  padding: 7,
+                  width: '30%',
+                }}
+              >
+                <Face size={73} p={p} gear={item} />
+                <T size={14} bold={2}>
+                  {p.name}
+                </T>
+              </Tap>
+            ))}
+          </View>
+          {friend && s.balance >= cost && (
+            <T color={muted} size={14}>
+              For {friend.name} · {distance(s.balance - cost)} left after sending
+            </T>
+          )}
+          {cost > s.balance ? (
+            <Button onPress={() => open({ page: 'walk' })}>
+              Walk {distance(cost - s.balance)} more
+            </Button>
+          ) : (
+            <Button disabled={!friend || sending} onPress={give}>
+              {sending ? 'Sending…' : 'Send for ' + distance(cost).replace('.0 km', ' km')}
+            </Button>
+          )}
+        </>
+      )}
     </Sheet>
   )
 }

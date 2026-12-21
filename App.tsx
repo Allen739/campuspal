@@ -26,11 +26,11 @@ import {
 } from './src/ui'
 import { type Snapshot } from './src/model'
 import { SignIn, Profile, Stats, Status } from './src/Account'
-import { FreeNow,PlaceGroup } from './src/Map'
+import { FreeNow, PlaceGroup } from './src/Map'
 import { Campus } from './src/Map'
 import { Leaderboard, Badges } from './src/Leaderboard'
 import { Chats, Chat } from './src/Chat'
-import { Shop, Wardrobe } from './src/Shop'
+import { Shop, Wardrobe, SendGift } from './src/Shop'
 import { useTracker, Walk } from './src/Walk'
 
 function Tabs({ tab }: { tab: number }) {
@@ -256,7 +256,7 @@ function Screen({
   const Page = [Campus, Leaderboard, Chats, Shop][tab]!
   return (
     <>
-      {tab===0?<Campus meters={tracker.trip.meters}/>:<Page />}
+      {tab === 0 ? <Campus meters={tracker.trip.meters} /> : <Page />}
       <Tabs tab={tab} />
       {(notice || offline) && !layer && (
         <View
@@ -275,7 +275,7 @@ function Screen({
           <T color="white">{notice || 'Offline · Reconnecting…'}</T>
         </View>
       )}
-      {layer?.page==='free'&&<FreeNow notice={notice}/>}
+      {layer?.page === 'free' && <FreeNow notice={notice} />}
       {layer?.page === 'place' && <PlaceGroup id={layer.id!} notice={notice} />}
       {layer?.page === 'status' && <Status notice={notice} />}
       {layer?.page === 'profile' && <Profile notice={notice} />}
@@ -283,6 +283,7 @@ function Screen({
       {layer?.page === 'badges' && <Badges start={layer.id ?? 2} notice={notice} />}
       {layer?.page === 'walk' && <Walk notice={notice} tracker={tracker} friend={layer.id} />}
       {layer?.page === 'stats' && <Stats notice={notice} />}
+      {layer?.page === 'gift' && <SendGift item={layer.id!} notice={notice} />}
       {layer?.page === 'wardrobe' && <Wardrobe notice={notice} />}
     </>
   )
