@@ -19,7 +19,7 @@ import {
 } from './ui'
 import { StatusBar } from 'expo-status-bar'
 import { LinearGradient } from 'expo-linear-gradient'
-import { MarkerMotion, Float, Reduced, feedback } from './Motion'
+import { MarkerMotion, Float, Reduced, feedback, Beacon, useSpring } from './Motion'
 import { icons } from './Plans'
 import { Island } from './Island'
 import { AtlasButton, Countdown } from './Atlas'
@@ -73,6 +73,8 @@ export function Campus({ meters = 0 }: { meters?: number }) {
   const reduce = useContext(Reduced)
   const [offset, setOffset] = useState({ x: 0, y: 0 }),
     pan = useRef(new Animated.ValueXY()).current
+  const tint = useSpring(night ? 1 : 0)
+  const camera = useSpring(zoom)
   const maxX = w * (0.79 * zoom - 0.5),
     maxY = height * (0.604 * zoom - 0.5)
   function reset(z: number) {
@@ -134,7 +136,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
           key={j.island}
           style={{
             position: 'absolute',
-            transform: [{ scale: arrival }],
+            transform: [{ scale: Animated.multiply(arrival, Animated.divide(camera, zoom)) }],
             top: height * (0.5 - 0.614416 * zoom),
             left: w * (0.5 - 0.8208955 * zoom),
             width: (w * 660 * zoom) / 402,
@@ -144,11 +146,27 @@ export function Campus({ meters = 0 }: { meters?: number }) {
           {j.island ? (
             <Island island={j.island} night={night} roof={j.roof} stage={stage} />
           ) : (
-            <Image
-              source={night ? require('../assets/evening.png') : require('../assets/campus.png')}
-              resizeMode="stretch"
-              style={{ width: '100%', height: '100%' }}
-            />
+            <>
+              <Image
+                source={require('../assets/campus.png')}
+                resizeMode="stretch"
+                style={{ width: '100%', height: '100%' }}
+              />
+              <Animated.Image
+                source={require('../assets/evening.png')}
+                resizeMode="stretch"
+                style={{
+                  position: 'absolute',
+                  width: '100%',
+                  height: '100%',
+                  opacity: tint.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0, 1],
+                    extrapolate: 'clamp',
+                  }),
+                }}
+              />
+            </>
           )}
         </Animated.View>
         {!j.island && (
@@ -252,6 +270,19 @@ export function Campus({ meters = 0 }: { meters?: number }) {
                       <T lines={1} size={13}>
                         {msg}
                       </T>
+                    </View>
+                  )}
+                  {self && (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        width: 72 * k,
+                        height: 72 * k,
+                        ...center,
+                      }}
+                    >
+                      <Beacon size={76 * k} />
                     </View>
                   )}
                   <Float seed={p.face}>
@@ -366,7 +397,20 @@ export function Campus({ meters = 0 }: { meters?: number }) {
               theme(!night)
             }}
           >
-            <Emblem name={night ? 'sun' : 'moon'} size={26} />
+            <Animated.View
+              style={{
+                transform: [
+                  {
+                    rotate: tint.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: ['0deg', '180deg'],
+                    }),
+                  },
+                ],
+              }}
+            >
+              <Emblem name={night ? 'sun' : 'moon'} size={26} />
+            </Animated.View>
           </Tap>
           <Tap label="Recenter map" style={tool} onPress={() => reset(1)}>
             <Emblem name="locate" size={25} />

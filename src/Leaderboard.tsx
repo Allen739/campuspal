@@ -1,3 +1,6 @@
+import { Dusk } from './Sky'
+import { StatusBar } from 'expo-status-bar'
+import { Burst, Enter } from './Motion'
 import { Float, feedback } from './Motion'
 import { useRef, useState } from 'react'
 import { View, ScrollView, Animated, Platform, PanResponder } from 'react-native'
@@ -34,12 +37,14 @@ export function Title({
   onPress,
   icon,
   label,
+  dark = false,
 }: {
   title: string
   caption: string
   onPress: () => void
   icon: React.ReactNode
   label: string
+  dark?: boolean
 }) {
   const { top } = useSize()
   return (
@@ -53,16 +58,18 @@ export function Title({
       }}
     >
       <View style={{ flex: 1 }}>
-        <T size={35} bold={3}>
+        <T size={35} bold={3} color={dark ? 'white' : ink}>
           {title}
         </T>
-        <T size={15} color={muted} lines={1}>
+        <T size={15} color={dark ? '#d6d4ec' : muted} lines={1}>
           {caption}
         </T>
       </View>
-      <Dot onPress={onPress} label={label}>
-        {icon}
-      </Dot>
+      <View style={dark ? { backgroundColor: '#ffffff26', borderRadius: 44 } : undefined}>
+        <Dot onPress={onPress} label={label}>
+          {icon}
+        </Dot>
+      </View>
     </View>
   )
 }
@@ -87,10 +94,12 @@ export function Leaderboard() {
   })
   return (
     <LinearGradient
-      colors={['#f9fafa', '#f8f9fb', '#eeeef2', '#eeeef2']}
+      colors={['#1d1b3b', '#53498e', '#9684da', '#292443', '#201f38']}
       style={{ flex: 1, paddingBottom: bottom + 76 }}
     >
+      <StatusBar style="light" />
       <Title
+        dark
         title="Leaderboard"
         label="Walk history"
         caption={
@@ -103,13 +112,13 @@ export function Leaderboard() {
                 : ' · ' + km(score(me)) + ' walked')
         }
         onPress={() => open({ page: 'stats' })}
-        icon={<ChartNoAxesColumnIncreasing size={24} color={ink} strokeWidth={4} />}
+        icon={<ChartNoAxesColumnIncreasing size={24} color="white" strokeWidth={4} />}
       />
       <View
         style={{
           ...row,
           marginLeft: 19,
-          backgroundColor: '#eaecee',
+          backgroundColor: '#ffffff20',
           borderRadius: 24,
           padding: 3,
           alignSelf: 'flex-start',
@@ -134,64 +143,14 @@ export function Leaderboard() {
               borderRadius: 22,
             }}
           >
-            <T size={14} color={period === i ? ink : muted} bold={period === i ? 1 : 0}>
+            <T size={14} color={period === i ? ink : '#f6f5ff'} bold={period === i ? 1 : 0}>
               {p}
             </T>
           </Tap>
         ))}
       </View>
       <View style={{ flex: 1, overflow: 'hidden', justifyContent: 'flex-end' }}>
-        {[0.16, 0.8].map((x, i) => (
-          <View
-            key={i}
-            style={{
-              position: 'absolute',
-              left: w * x,
-              top: 30 + i * 12,
-              width: 72,
-              height: 26,
-              borderRadius: 40,
-              backgroundColor: '#fff',
-              opacity: 0.8,
-            }}
-          >
-            <View
-              style={{
-                top: -12,
-                left: 18,
-                width: 39,
-                height: 28,
-                borderRadius: 44,
-                backgroundColor: '#fff',
-              }}
-            />
-          </View>
-        ))}
-        <View
-          style={{
-            position: 'absolute',
-            bottom: '-45%',
-            left: -w * 0.5,
-            width: w * 2,
-            height: '111%',
-            borderRadius: 500,
-            backgroundColor: '#efeff36e',
-          }}
-        />
-        {Array.from({ length: 14 }, (_, i) => (
-          <View
-            key={i}
-            style={{
-              position: 'absolute',
-              width: 15 + (i % 4) * 5,
-              aspectRatio: 1,
-              borderRadius: 26,
-              bottom: (53 + Math.sin(i) * 9 + '%') as `${number}%`,
-              left: (i * w) / 14,
-              backgroundColor: '#eaeaf0',
-            }}
-          />
-        ))}
+        <Dusk />
         <Animated.ScrollView
           key={period + '-' + w + '-' + people.map((p) => p.id).join('-')}
           horizontal
@@ -245,9 +204,13 @@ export function Leaderboard() {
                   onPress={() => open(self ? { page: 'stats' } : { page: 'chat', id: p.id })}
                   style={{ alignItems: 'center' }}
                 >
-                  <Face p={p} size={104 * k} />
+                  <Enter delay={Math.min(4, Math.abs(i - index)) * 65} travel={65}>
+                    <Float seed={p.face}>
+                      <Face p={p} size={104 * k} />
+                    </Float>
+                  </Enter>
                   <LinearGradient
-                    colors={[self ? bg : bg + '80', self ? bg : bg + '80', '#eeeef200']}
+                    colors={[self ? '#e0ff75' : bg, self ? bg : bg + 'e8', '#25234200']}
                     locations={[0, 0.36, 1]}
                     style={{
                       height: Math.max(145, Math.min(300, 249 + (rank - position) * 44)) * k,
@@ -269,7 +232,7 @@ export function Leaderboard() {
                         {self ? 'You' : p.name}
                       </T>
                     </View>
-                    <T size={48 * k} bold={3} color="#00000055">
+                    <T size={48 * k} bold={3} color="#16123299">
                       {position}
                     </T>
                     <T bold={2} size={18 * k}>
@@ -283,7 +246,7 @@ export function Leaderboard() {
         </Animated.ScrollView>
         <LinearGradient
           pointerEvents="none"
-          colors={['#eeeef200', '#eeeef2']}
+          colors={['#25234200', '#252342']}
           style={{ position: 'absolute', bottom: 0, width: '100%', height: 100 * k }}
         />
       </View>
@@ -412,6 +375,30 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
             style={{ flex: 1, overflow: 'hidden', ...center }}
             onLayout={(e) => measure(e.nativeEvent.layout.height)}
           >
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: height * 0.425 - size * 0.63,
+                width: size * 1.26,
+                height: size * 1.26,
+                borderRadius: 200,
+                backgroundColor: date ? '#eaf9b8' : '#eeecfb',
+                ...center,
+              }}
+            >
+              <View
+                style={{
+                  width: size * 1.12,
+                  height: size * 1.12,
+                  borderRadius: 200,
+                  borderWidth: 2,
+                  borderColor: 'white',
+                  borderStyle: 'dashed',
+                }}
+              />
+              {!!date && <Burst key={id} size={size} />}
+            </View>
             {[-2, 2, -1, 1, 0].map((n) => {
               const i = (id + n + 9) % 9,
                 d = size * (n === 0 ? 1 : Math.abs(n) === 1 ? 0.52 : 0.33)

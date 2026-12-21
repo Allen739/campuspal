@@ -1,3 +1,6 @@
+import { LinearGradient } from 'expo-linear-gradient'
+import { Spark } from './Sky'
+import { Enter, Burst } from './Motion'
 import { Island } from './Island'
 import { useState, useEffect, useRef, useContext } from 'react'
 import { View, Animated, Easing } from 'react-native'
@@ -41,7 +44,7 @@ export function Countdown({ j, small = false }: { j: Journey; small?: boolean })
     return () => clearInterval(interval)
   }, [running])
   return (
-    <T bold={3} size={small ? 14 : 42}>
+    <T bold={3} size={small ? 14 : 42} color={small ? ink : 'white'}>
       {left
         ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
         : small
@@ -76,7 +79,42 @@ function Breathing({ active }: { active: boolean }) {
     outputRange: [0, 0.55, 1, 0.83, 0.16, 0],
   })
   return (
-    <View style={{ height: 158, ...center }}>
+    <View style={{ height: 162, width: 174, ...center }}>
+      <Animated.View
+        style={{
+          position: 'absolute',
+          opacity: phase.interpolate({ inputRange: [0, 1], outputRange: [0.42, 0.14] }),
+          width: 158,
+          height: 158,
+          borderRadius: 90,
+          borderWidth: 1,
+          borderColor: '#dffcaf',
+          transform: [
+            { scale: phase.interpolate({ inputRange: [0, 1], outputRange: [0.91, 1.26] }) },
+          ],
+        }}
+      />
+      <Animated.View
+        style={{
+          position: 'absolute',
+          width: 154,
+          height: 154,
+          borderRadius: 90,
+          borderWidth: 2,
+          borderStyle: 'dashed',
+          borderColor: '#fff8',
+          transform: [
+            { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) },
+          ],
+        }}
+      >
+        <View style={{ position: 'absolute', left: 67, top: -9 }}>
+          <Spark size={18} color="#ffdd81" />
+        </View>
+        <View style={{ position: 'absolute', left: 67, bottom: -8 }}>
+          <Spark size={16} color="#e5ffba" />
+        </View>
+      </Animated.View>
       {[144, 116].map((width, i) => (
         <Animated.View
           key={i}
@@ -85,7 +123,7 @@ function Breathing({ active }: { active: boolean }) {
             width,
             height: width,
             borderRadius: 90,
-            backgroundColor: i ? green : '#daf8ae',
+            backgroundColor: i ? green : '#c9ff6f55',
             transform: [{ scale: Animated.add(0.84, Animated.multiply(phase, 0.25)) }],
           }}
         />
@@ -135,23 +173,56 @@ export function Focus({ notice }: { notice: string }) {
       title={j.started ? 'Quiet time' : 'Take a moment'}
       subtitle={spark(left) + ' to ' + next.name}
     >
-      <View style={{ ...card, ...center, backgroundColor: '#f0f9df', padding: 12 }}>
+      <LinearGradient
+        colors={['#191831', '#3b3266', '#54447e']}
+        style={{ ...card, ...center, padding: 18, borderRadius: 30, overflow: 'hidden' }}
+      >
+        {Array.from({ length: 24 }, (_, i) => (
+          <View
+            key={i}
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              width: i % 3 === 0 ? 4 : 2,
+              height: i % 3 === 0 ? 4 : 2,
+              borderRadius: 4,
+              top: 14 + ((i * 73) % 163),
+              left: (((7 + i * 17) % 96) + '%') as `${number}%`,
+              backgroundColor: '#fff6',
+            }}
+          />
+        ))}
+        {[
+          [9, 65],
+          [83, 117],
+          [79, 33],
+          [16, 139],
+        ].map(([x, y], i) => (
+          <View
+            key={'star' + i}
+            style={{ position: 'absolute', top: y, left: (x + '%') as `${number}%` }}
+          >
+            <Float seed={i} lift={6}>
+              <Spark color={i % 2 ? '#e2fca9' : '#ffc698'} size={i % 2 ? 12 : 20} />
+            </Float>
+          </View>
+        ))}
         <Breathing active={!!j.started && !ready} />
         {j.started ? (
           <Countdown j={j} />
         ) : (
-          <T bold={3} size={24}>
+          <T color="white" bold={3} size={24}>
             {j.focus || j.meters >= 100 ? 'Time for yourself' : 'Your first spark'}
           </T>
         )}
-        <T size={14} style={{ textAlign: 'center', lineHeight: 21 }}>
+        <T color="#efedf9" size={14} style={{ textAlign: 'center', lineHeight: 21 }}>
           {j.started
             ? ready
               ? 'Collect your sparks to move your circle forward.'
               : 'Take a breath. Your timer keeps going if you leave the app.'
             : 'Each focus session earns sparks for everyone in ' + s.circle + '. No GPS needed.'}
         </T>
-      </View>
+      </LinearGradient>
       {s.walking ? (
         <Button onPress={() => open({ page: 'walk' })}>Return to your walk</Button>
       ) : !j.started ? (
@@ -334,7 +405,11 @@ export function Reward({ notice, earned }: { notice: string; earned: number }) {
     >
       <View style={{ ...center, ...card, backgroundColor: '#eefad2' }}>
         {unlocked ? (
-          <Postcard index={level} />
+          <View style={{ width: '100%' }}>
+            <Enter travel={24}>
+              <Postcard index={level} />
+            </Enter>
+          </View>
         ) : (
           <Pop>
             <Float lift={8}>
@@ -343,6 +418,7 @@ export function Reward({ notice, earned }: { notice: string; earned: number }) {
           </Pop>
         )}
         <PostcardFlight />
+        {unlocked && <Burst size={235} />}
         <T size={27} bold={3}>
           {unlocked ? here.name : '+' + spark(earned)}
         </T>
@@ -459,60 +535,61 @@ export function Atlas({ notice, start }: { notice: string; start?: number }) {
           </Tap>
         </View>
       </View>
-      {choices.map((i) => {
+      {choices.map((i, position) => {
         const world = destination(i),
           locked = i > level
         const Icon = locked ? LockKeyhole : i === j.island ? Check : ChevronRight
         return (
-          <Tap
-            key={i}
-            label={(locked ? 'Preview ' : 'Visit ') + world.name}
-            disabled={busy}
-            onPress={() => (locked ? open({ page: 'preview', id: i }) : travel(i))}
-            style={{
-              ...card,
-              ...row,
-              padding: 10,
-              paddingRight: 16,
-              backgroundColor: j.island === i ? '#def8a4' : 'white',
-            }}
-          >
-            <View
+          <Enter key={i} delay={45 * position} travel={18}>
+            <Tap
+              label={(locked ? 'Preview ' : 'Visit ') + world.name}
+              disabled={busy}
+              onPress={() => (locked ? open({ page: 'preview', id: i }) : travel(i))}
               style={{
-                ...center,
-                width: 48,
-                height: 48,
-                borderRadius: 18,
-                backgroundColor: [
-                  '#bfdf8b',
-                  '#a2ede6',
-                  '#ffcee5',
-                  '#9fe5aa',
-                  '#aba3ff',
-                  '#9feefa',
-                  '#ffd190',
-                  '#c6e5fd',
-                  '#eac8ff',
-                  '#b5a6f1',
-                ][world.biome],
+                ...card,
+                ...row,
+                padding: 10,
+                paddingRight: 16,
+                backgroundColor: j.island === i ? '#def8a4' : 'white',
               }}
             >
-              <Emblem name={worldIcons[world.biome]!} size={34} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <T bold={2} size={16}>
-                {world.name}
-              </T>
-              <T size={13} color="#56565a">
-                {locked
-                  ? spark(world.at - j.total) + ' · Preview'
-                  : i === j.island
-                    ? 'Visiting now'
-                    : 'Travel here'}
-              </T>
-            </View>
-            <Icon size={18} color={ink} />
-          </Tap>
+              <View
+                style={{
+                  ...center,
+                  width: 48,
+                  height: 48,
+                  borderRadius: 18,
+                  backgroundColor: [
+                    '#bfdf8b',
+                    '#a2ede6',
+                    '#ffcee5',
+                    '#9fe5aa',
+                    '#aba3ff',
+                    '#9feefa',
+                    '#ffd190',
+                    '#c6e5fd',
+                    '#eac8ff',
+                    '#b5a6f1',
+                  ][world.biome],
+                }}
+              >
+                <Emblem name={worldIcons[world.biome]!} size={34} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T bold={2} size={16}>
+                  {world.name}
+                </T>
+                <T size={13} color="#56565a">
+                  {locked
+                    ? spark(world.at - j.total) + ' · Preview'
+                    : i === j.island
+                      ? 'Visiting now'
+                      : 'Travel here'}
+                </T>
+              </View>
+              <Icon size={18} color={ink} />
+            </Tap>
+          </Enter>
         )
       })}
       {page > 0 && (

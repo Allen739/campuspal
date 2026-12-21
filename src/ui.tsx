@@ -126,6 +126,7 @@ export function T({
     </Text>
   )
 }
+const Press = Animated.createAnimatedComponent(Pressable)
 export function Tap({
   children,
   onPress,
@@ -140,20 +141,35 @@ export function Tap({
   disabled?: boolean
 }) {
   const reduce = useContext(Reduced)
+  const v = useRef(new Animated.Value(1)).current
+  const press = (down: boolean) => {
+    if (reduce) return
+    Animated.spring(v, {
+      toValue: down ? 0.943 : 1,
+      damping: down ? 30 : 14,
+      stiffness: 450,
+      mass: 0.65,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start()
+  }
+  const shape = StyleSheet.flatten(style)
+  const transform = Array.isArray(shape?.transform) ? shape.transform : []
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
+      onPressIn={() => press(true)}
+      onPressOut={() => press(false)}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         style,
-        pressed && { opacity: 0.78, ...(!reduce ? { transform: [{ scale: 0.965 }] } : {}) },
+        !reduce && { transform: [...transform, { scale: v }] },
         disabled && { opacity: 0.48 },
       ]}
     >
       {children}
-    </Pressable>
+    </Press>
   )
 }
 export function Button({
@@ -266,8 +282,15 @@ export function Pop({
       style={[
         style,
         {
-          opacity: v,
-          transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+          opacity: v.interpolate({
+            inputRange: [0, 0.65],
+            outputRange: [0, 1],
+            extrapolate: 'clamp',
+          }),
+          transform: [
+            { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
+            { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }) },
+          ],
         },
       ]}
     >
@@ -412,10 +435,24 @@ export function Sheet({
   })
   return (
     <Modal transparent visible onRequestClose={close} statusBarTranslucent>
-      <BlurView
-        intensity={18}
-        style={[StyleSheet.absoluteFill, { backgroundColor: '#13131d45' }]}
-      />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            opacity: y.interpolate({
+              inputRange: [0, height],
+              outputRange: [1, 0],
+              extrapolate: 'clamp',
+            }),
+          },
+        ]}
+      >
+        <BlurView
+          intensity={24}
+          style={[StyleSheet.absoluteFill, { backgroundColor: '#13131d55' }]}
+        />
+      </Animated.View>
       <KeyboardAvoidingView
         style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

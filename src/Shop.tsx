@@ -1,3 +1,6 @@
+import { LinearGradient } from 'expo-linear-gradient'
+import { Burst } from './Motion'
+import { Spark } from './Sky'
 import { Emblem } from './Emblem'
 import { useRef, useState } from 'react'
 import { View, Animated, PanResponder, Platform } from 'react-native'
@@ -111,7 +114,11 @@ export function Shop() {
     owned = s.owned.includes(tryOn),
     equipped = me.gear === tryOn
   return (
-    <View style={{ flex: 1, backgroundColor: '#f0f0f3', paddingBottom: bottom + 76 }}>
+    <View style={{ flex: 1, backgroundColor: '#fff4dc', paddingBottom: bottom + 76 }}>
+      <LinearGradient
+        colors={['#ffefcc', '#ffdcc0', '#fff8e8']}
+        style={{ position: 'absolute', top: 0, right: 0, left: 0, bottom: 0 }}
+      />
       <Title
         title="Shop"
         caption={km(s.balance) + ' to spend'}
@@ -167,8 +174,31 @@ export function Shop() {
             ))}
           </View>
         </Pop>
-        <Pop key={tryOn} style={{ marginTop: -d * 0.03 }}>
-          <Face size={d * 0.64} p={me} gear={tryOn === -1 ? me.gear : tryOn} />
+        <Pop key={tryOn} style={{ marginTop: -d * 0.03, ...center }}>
+          <View
+            style={{
+              position: 'absolute',
+              bottom: d * 0.03,
+              width: d * 0.4,
+              height: d * 0.035,
+              borderRadius: 100,
+              backgroundColor: '#6b260f19',
+            }}
+          />
+          {tryOn >= 0 && <Burst size={d * 0.55} />}
+          <View style={{ position: 'absolute', top: d * 0.21, left: -d * 0.055 }}>
+            <Float lift={9}>
+              <Spark color="#ff8658" size={28} />
+            </Float>
+          </View>
+          <View style={{ position: 'absolute', top: d * 0.33, right: -d * 0.08 }}>
+            <Float lift={7}>
+              <Spark color="#8f65c9" size={20} />
+            </Float>
+          </View>
+          <Float seed={3} lift={6}>
+            <Face size={d * 0.64} p={me} gear={tryOn === -1 ? me.gear : tryOn} />
+          </Float>
         </Pop>
       </View>
       <View style={{ ...row, ...center, height: 60, gap: 8, paddingHorizontal: 12 }}>

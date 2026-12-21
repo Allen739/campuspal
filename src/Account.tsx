@@ -1,6 +1,8 @@
+import { Spark } from './Sky'
+import { StatusBar } from 'expo-status-bar'
 import { Emblem } from './Emblem'
 import { Recap } from './Recap'
-import { Float } from './Motion'
+import { Float, Beacon, Enter } from './Motion'
 import { useState } from 'react'
 import {
   Image,
@@ -93,10 +95,11 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
   }
   if (page === 'home')
     return (
-      <View style={{ flex: 1, backgroundColor: '#fff' }}>
+      <View style={{ flex: 1, backgroundColor: '#131428' }}>
+        <StatusBar style="light" />
         <View style={{ flex: 1, overflow: 'hidden', minHeight: 120 }}>
           <Image
-            source={require('../assets/campus.png')}
+            source={require('../assets/evening.png')}
             style={{
               position: 'absolute',
               width: w * 1.57,
@@ -106,8 +109,8 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
             }}
           />
           <LinearGradient
-            colors={['#ffffff7a', '#ffffff00', '#ffffff00', '#ffffff']}
-            locations={[0, 0.25, 0.77, 1]}
+            colors={['#13142877', '#13142811', '#13142833', '#131428']}
+            locations={[0, 0.25, 0.64, 1]}
             style={{ flex: 1 }}
           />
           {[
@@ -128,6 +131,13 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
                 ...center,
               }}
             >
+              {i === 2 && (
+                <View
+                  style={{ position: 'absolute', top: 0, width: d! * k, height: d! * k, ...center }}
+                >
+                  <Beacon size={125 * k} />
+                </View>
+              )}
               <Float seed={i} lift={7}>
                 <Face p={{ face: face! }} size={d! * k} />
               </Float>
@@ -137,10 +147,10 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
                     paddingHorizontal: 12,
                     paddingVertical: 5,
                     borderRadius: 24,
-                    backgroundColor: i === 2 ? ink : 'white',
+                    backgroundColor: i === 2 ? green : '#ffffffed',
                   }}
                 >
-                  <T size={14} bold={1} color={i === 2 ? 'white' : ink}>
+                  <T size={14} bold={1} color={ink}>
                     {['Library', 'Café', 'You'][i]}
                   </T>
                 </View>
@@ -148,35 +158,59 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
             </Pop>
           ))}
         </View>
-        <View
-          style={{
-            paddingBottom: bottom + 10,
-            paddingHorizontal: 26,
-            alignItems: 'center',
-            gap: 10,
-          }}
-        >
-          <T bold={3} size={49 * k} style={{ letterSpacing: -2.4 }}>
-            CampusPal
-          </T>
-          <T
-            color="#65656c"
-            size={17}
-            style={{ textAlign: 'center', maxWidth: 305, lineHeight: 24, marginBottom: 13 * k }}
+        <Enter delay={75} travel={24}>
+          <View
+            style={{
+              paddingBottom: bottom + 10,
+              paddingHorizontal: 26,
+              alignItems: 'center',
+              gap: 10,
+            }}
           >
-            Meet friends between classes. Walk or focus to unlock new worlds together.
-          </T>
-          <Button style={{ width: '100%', backgroundColor: green }} onPress={() => set('create')}>
-            <T bold={2}>Create a circle</T>
-            <ArrowRight color={ink} size={18} />
-          </Button>
-          <Button style={{ width: '100%' }} light onPress={() => set('join')}>
-            Join with a code
-          </Button>
-          <Tap onPress={() => set('login')} style={{ padding: 12 }}>
-            <T bold={1}>Sign in</T>
-          </Tap>
-        </View>
+            <View style={{ ...row }}>
+              <T bold={3} color="white" size={53 * k} style={{ letterSpacing: -2.65 }}>
+                Campus
+                <T color={green} bold={3} size={53 * k} style={{ letterSpacing: -2.65 }}>
+                  Pal
+                </T>
+              </T>
+              <View style={{ position: 'absolute', right: -19, top: 2 }}>
+                <Float>
+                  <Spark color="#ffb680" size={23} />
+                </Float>
+              </View>
+            </View>
+            <T
+              color="#c3c4d9"
+              size={17}
+              style={{ textAlign: 'center', maxWidth: 305, lineHeight: 24, marginBottom: 13 * k }}
+            >
+              Meet friends between classes. Walk or focus to unlock new worlds together.
+            </T>
+            <Button style={{ width: '100%', backgroundColor: green }} onPress={() => set('create')}>
+              <T bold={2}>Create a circle</T>
+              <ArrowRight color={ink} size={18} />
+            </Button>
+            <Button
+              style={{
+                width: '100%',
+                backgroundColor: '#28293f',
+                borderWidth: 1,
+                borderColor: '#393b53',
+              }}
+              onPress={() => set('join')}
+            >
+              <T color="white" bold={2}>
+                Join with a code
+              </T>
+            </Button>
+            <Tap onPress={() => set('login')} style={{ padding: 12 }}>
+              <T color="#dcddec" bold={1}>
+                Sign in
+              </T>
+            </Tap>
+          </View>
+        </Enter>
       </View>
     )
   return (
