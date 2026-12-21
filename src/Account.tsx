@@ -1,4 +1,5 @@
-import {Float} from './Motion'
+import { Recap } from './Recap'
+import { Float } from './Motion'
 import { useState } from 'react'
 import {
   Image,
@@ -33,7 +34,7 @@ import {
   card,
 } from './ui'
 import { Intent, Places } from './Plans'
-import { windows, distance } from './model'
+import { windows, distance, duration } from './model'
 import { post } from './api'
 function Picker({ value, set }: { value: number; set: (i: number) => void }) {
   const { w } = useSize()
@@ -126,7 +127,9 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
                 ...center,
               }}
             >
-              <Float seed={i} lift={7}><Face p={{ face: face! }} size={d!*k}/></Float>
+              <Float seed={i} lift={7}>
+                <Face p={{ face: face! }} size={d! * k} />
+              </Float>
               {(i === 1 || i === 0 || i === 2) && height > 670 && (
                 <View
                   style={{
@@ -160,8 +163,7 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
             size={17}
             style={{ textAlign: 'center', maxWidth: 305, lineHeight: 24, marginBottom: 13 * k }}
           >
-            Meet between classes. Walk together.
-            Trade your kilometres for new looks.
+            Meet between classes. Walk together. Trade your kilometres for new looks.
           </T>
           <Button style={{ width: '100%', backgroundColor: green }} onPress={() => set('create')}>
             <T bold={2}>Create a circle</T>
@@ -404,6 +406,7 @@ export function Stats({ notice }: { notice: string }) {
   const { s, open } = useApp()
   return (
     <Sheet title="My walks" notice={notice} subtitle={s.circle} plain>
+      <Recap />
       <Button onPress={() => open({ page: 'walk' })}>
         <Footprints color={green} />
         <T color="white" bold={1}>
@@ -419,8 +422,7 @@ export function Stats({ notice }: { notice: string }) {
           <View style={{ flex: 1 }}>
             <T bold={2}>{h.buddy ? 'With ' + h.buddy : 'Solo walk'}</T>
             <T color={muted} size={13}>
-              {new Date(h.at).toLocaleDateString()} · {Math.floor(h.seconds / 60)}m {h.seconds % 60}
-              s
+              {new Date(h.at).toLocaleDateString()} · {duration(h.seconds)}
             </T>
           </View>
           <T bold={2}>{distance(h.meters)}</T>

@@ -5,7 +5,7 @@ import { promisify } from 'node:util'
 import { mkdirSync, existsSync, createReadStream } from 'node:fs'
 import { resolve, extname, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { costs, places, activities, windows, products } from '../src/model.ts'
+import { costs, places, activities, windows, products, goals } from '../src/model.ts'
 const derive = promisify(scrypt),
   key = () => randomBytes(24).toString('hex'),
   hash = (t) => createHash('sha256').update(t).digest('hex'),
@@ -296,7 +296,7 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now) {
         run('UPDATE users SET name=?,face=? WHERE id=?', string(p.name, 20), index(p.face, 8), id)
         break
       case 'goal':
-        check([1000, 3000, 5000, 10000, 20000, 35000].includes(p.goal))
+        check(goals.includes(p.goal))
         run('UPDATE users SET goal=? WHERE id=?', p.goal, id)
         break
       case 'status':

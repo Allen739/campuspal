@@ -93,3 +93,31 @@ export function segment(a: Point, b: Point) {
     return -1
   return m < Math.max(5, Math.min(12, (b.accuracy ?? 0) * 0.55)) ? 0 : m
 }
+
+export const goals = [1000, 3000, 5000, 10000, 20000, 35000]
+export function weekSummary(days: Snapshot['days'], date = new Date()) {
+  const today = Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000)
+  const byDay = new Map(days.map((d) => [d.localday, d]))
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const localday = today - 6 + i
+    const label = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][
+      new Date(localday * 86400000).getUTCDay()
+    ]!
+    return { label, ...(byDay.get(localday) ?? { localday, walks: 0, meters: 0, seconds: 0 }) }
+  })
+  let streak = 0
+  const last = byDay.has(today) ? today : today - 1
+  while (byDay.has(last - streak)) streak++
+  return {
+    week,
+    streak,
+    meters: week.reduce((n, d) => n + d.meters, 0),
+    walks: week.reduce((n, d) => n + d.walks, 0),
+    seconds: week.reduce((n, d) => n + d.seconds, 0),
+  }
+}
+export function duration(s: number) {
+  const h = Math.floor(s / 3600),
+    m = Math.floor(s / 60) % 60
+  return h ? h + 'h ' + m + 'm' : m + 'm ' + (s % 60) + 's'
+}

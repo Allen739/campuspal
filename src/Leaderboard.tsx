@@ -1,3 +1,4 @@
+import { Float, feedback } from './Motion'
 import { useRef, useState } from 'react'
 import { View, ScrollView, Animated, Platform, PanResponder } from 'react-native'
 import {
@@ -26,7 +27,7 @@ import {
   useApp,
   useSize,
 } from './ui'
-import { awards, km, ordinal, periods } from './model'
+import { awards, km, distance, ordinal, periods } from './model'
 export function Title({
   title,
   caption,
@@ -71,9 +72,10 @@ export function Leaderboard() {
   const [period, setPeriod] = useState(0)
   const score = (p: typeof me) => p.distances[period]!
   const people = [...s.people].sort((a, b) => score(a) - score(b) || b.id - a.id)
+  const rankOf = (p: typeof me) => 1 + people.filter((other) => score(other) > score(p)).length
   const index = people.findIndex((p) => p.id === me.id),
-    rank = people.length - index,
-    ahead = people[index + 1]
+    rank = rankOf(me),
+    ahead = people.find((p) => score(p) > score(me))
   const unit = 120 * k,
     offset = useRef(new Animated.Value(index * unit)).current
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null)
@@ -97,7 +99,7 @@ export function Leaderboard() {
             : 'You’re ' +
               ordinal(rank) +
               (ahead
-                ? ' · ' + km(score(ahead) - score(me)) + ' behind ' + ahead.name
+                ? ' · ' + distance(score(ahead) - score(me)) + ' behind ' + ahead.name
                 : ' · ' + km(score(me)) + ' walked')
         }
         onPress={() => open({ page: 'stats' })}
@@ -207,7 +209,7 @@ export function Leaderboard() {
         >
           {people.map((p, i) => {
             const self = p.id === me.id,
-              position = people.length - i
+              position = rankOf(p)
             const bg = self
               ? green
               : [
@@ -248,7 +250,7 @@ export function Leaderboard() {
                     colors={[self ? bg : bg + '80', self ? bg : bg + '80', '#eeeef200']}
                     locations={[0, 0.36, 1]}
                     style={{
-                      height: Math.max(145, Math.min(300, 249 + (i - index) * 44)) * k,
+                      height: Math.max(145, Math.min(300, 249 + (rank - position) * 44)) * k,
                       width: unit - 3,
                       borderRadius: 31 * k,
                       alignItems: 'center',
@@ -359,6 +361,7 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
     worn = me.wear === id
   const friends = s.people.filter((p) => p.id !== me.id)
   const choose = (i: number) => {
+    feedback()
     set((i + 9) % 9)
     select(false)
     toggle(false)
@@ -394,7 +397,9 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
                 style={{ position: 'absolute', top: y! * height - d / 2, left: x! * w - d / 2 }}
               >
                 <Tap label={awards[i]![0]} onPress={() => choose(i)}>
-                  <Badge id={i} size={d} />
+                  <Float seed={i} lift={3}>
+                    <Badge id={i} size={d} />
+                  </Float>
                 </Tap>
               </Pop>
             )
@@ -427,7 +432,9 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
                       transform: [{ rotate: n * 7 + 'deg' }],
                     }}
                   >
-                    <Badge id={i} size={d} />
+                    <Float seed={i} lift={3}>
+                      <Badge id={i} size={d} />
+                    </Float>
                   </Tap>
                 </Pop>
               )
