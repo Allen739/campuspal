@@ -250,9 +250,19 @@ export function Walk({
     if (next) {
       feedback(true)
       const earned = next.earned.findIndex((v, i) => v && !s.earned[i])
-      go(1)
-      if (earned !== -1) open({ page: 'badges', id: earned })
-      else notify(distance(trip.meters) + ' added to your balance')
+      if (earned !== -1) {
+        go(1)
+        open({ page: 'badges', id: earned })
+      } else if (Math.floor(next.journey.meters / 100) > Math.floor(s.journey.meters / 100)) {
+        go(0)
+        open({
+          page: 'reward',
+          id: Math.floor(next.journey.meters / 100) - Math.floor(s.journey.meters / 100),
+        })
+      } else {
+        go(1)
+        notify(distance(trip.meters) + ' added to your balance')
+      }
     }
   }
   const restTime = (now: number) =>
@@ -341,8 +351,8 @@ export function Walk({
       ) : (
         <>
           <T color={muted}>
-            Only your distance and walk time are saved. Keep the app open while you walk. Every
-            kilometre earns you 1 km in the shop.
+            Only your distance and walk time are saved. Keep the app open while you walk. Every 100
+            m earns a spark for your circle. Every kilometre earns 1 km in the shop.
           </T>
           <View style={{ ...row, flexWrap: 'wrap', gap: 10 }}>
             {[undefined, ...friends].map((p) => (
@@ -365,9 +375,13 @@ export function Walk({
             Friends appear here after either of you accepts a walk invite. Each person records their
             own distance.
           </T>
-          <Button disabled={busy} onPress={start}>
-            Start walking
-          </Button>
+          {s.journey.started ? (
+            <Button onPress={() => open({ page: 'focus' })}>Return to focus timer</Button>
+          ) : (
+            <Button disabled={busy} onPress={start}>
+              Start walking
+            </Button>
+          )}
           <Button light onPress={() => go(2)}>
             Invite someone in Chats
           </Button>

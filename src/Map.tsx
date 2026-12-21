@@ -3,8 +3,7 @@ import { View, Image, Animated, PanResponder, Platform } from 'react-native'
 import {
   Navigation,
   Footprints,
-  Plus,
-  Users,
+  Wind,
   Moon,
   Sun,
   ZoomIn,
@@ -30,6 +29,9 @@ import { StatusBar } from 'expo-status-bar'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Float, Reduced, feedback } from './Motion'
 import { icons } from './Plans'
+import { Island } from './Island'
+import { AtlasButton, Countdown } from './Atlas'
+import { voyage } from './journey'
 import { places, distance } from './model'
 const tool = {
   ...center,
@@ -52,6 +54,9 @@ const pins = [
 export function Campus({ meters = 0 }: { meters?: number }) {
   const { me, s, open } = useApp(),
     { w, height, top, bottom, k } = useSize()
+  const j = s.journey
+  const v = voyage(j.total)
+  const stage = j.island < v.level ? 3 : Math.floor(v.fraction * 3)
   const hour = new Date().getHours()
   const [manual, theme] = useState<boolean>(),
     [zoom, scale] = useState(1)
@@ -113,9 +118,8 @@ export function Campus({ meters = 0 }: { meters?: number }) {
         {...drag.panHandlers}
         style={{ position: 'absolute', width: w, height, transform: pan.getTranslateTransform() }}
       >
-        <Image
-          source={night ? require('../assets/evening.png') : require('../assets/campus.png')}
-          resizeMode="stretch"
+        <View
+          key={j.island}
           style={{
             position: 'absolute',
             top: height * (0.5 - 0.614416 * zoom),
@@ -123,7 +127,45 @@ export function Campus({ meters = 0 }: { meters?: number }) {
             width: (w * 660 * zoom) / 402,
             height: (height * 1074 * zoom) / 874,
           }}
-        />
+        >
+          {j.island ? (
+            <Island island={j.island} night={night} roof={j.roof} stage={stage} />
+          ) : (
+            <Image
+              source={night ? require('../assets/evening.png') : require('../assets/campus.png')}
+              resizeMode="stretch"
+              style={{ width: '100%', height: '100%' }}
+            />
+          )}
+        </View>
+        {!!j.island && (
+          <>
+            <Tap
+              label="Visit cottage"
+              children={null}
+              onPress={() => open({ page: 'atlas' })}
+              style={{
+                position: 'absolute',
+                left: w * (0.5 - 0.24 * zoom) - 34,
+                top: height * (0.5 - 0.075 * zoom) - 34,
+                width: 68,
+                height: 68,
+              }}
+            />
+            <Tap
+              label="Focus at landmark"
+              children={null}
+              onPress={() => open({ page: 'focus' })}
+              style={{
+                position: 'absolute',
+                left: w * (0.5 + 0.16 * zoom) - 34,
+                top: height * (0.5 - 0.2 * zoom) - 41,
+                width: 68,
+                height: 82,
+              }}
+            />
+          </>
+        )}
         {clusters.map((group, i) => {
           const p = group[0]!
           const self = p.id === me.id,
@@ -300,30 +342,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
       >
         {zoom === 1 ? <ZoomIn color={ink} size={20} /> : <ZoomOut color={ink} size={20} />}
       </Tap>
-      {!count && zoom === 1 && (
-        <Pop style={{ position: 'absolute', top: top + 94, alignSelf: 'center', width: '83%' }}>
-          <Tap
-            style={{ ...row, gap: 12, padding: 16, borderRadius: 28, backgroundColor: '#ffffffef' }}
-            onPress={() => open({ page: s.people.length === 1 ? 'profile' : 'status' })}
-          >
-            <Users size={21} color={ink} />
-            <View style={{ flex: 1 }}>
-              <T bold={2} lines={1}>
-                {s.circle}
-              </T>
-              <T size={14} color="#66666d">
-                {s.people.length === 1
-                  ? 'Invite friends to walk with you'
-                  : free
-                    ? 'Free at ' + places[me.place] + ' · Waiting for friends'
-                    : 'Choose a spot to meet friends'}
-              </T>
-            </View>
-            <Plus size={18} color={ink} />
-          </Tap>
-        </Pop>
-      )}
-
+      <AtlasButton />
       <View
         style={{
           ...row,
@@ -335,6 +354,33 @@ export function Campus({ meters = 0 }: { meters?: number }) {
           justifyContent: 'flex-end',
         }}
       >
+        {!plan && (
+          <Tap
+            label="Focus"
+            onPress={() => open({ page: 'focus' })}
+            style={{
+              ...row,
+              ...center,
+              paddingHorizontal: w < 380 ? 11 : 15,
+              height: 52,
+              gap: 6,
+              backgroundColor: green,
+              borderRadius: 30,
+              boxShadow: '0 3px 10px #20312126',
+            }}
+          >
+            <Wind size={21} color={ink} />
+            {j.started ? (
+              <Countdown j={j} small />
+            ) : (
+              (!count || w > 385) && (
+                <T bold={2} size={14}>
+                  {j.focus || count ? 'Focus' : 'Focus · 15 sec'}
+                </T>
+              )
+            )}
+          </Tap>
+        )}
         {plan && buddy ? (
           <Tap
             label="View meetup"
@@ -365,7 +411,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
             label="Free now"
             style={{
               ...row,
-              paddingHorizontal: 13,
+              paddingHorizontal: 10,
               backgroundColor: 'white',
               borderRadius: 32,
               height: 52,
@@ -375,7 +421,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
             onPress={() => open({ page: 'free' })}
           >
             <View style={{ ...row, marginLeft: 9 }}>
-              {freePals.slice(0, w < 360 ? 1 : 3).map((p) => (
+              {freePals.slice(0, w < 400 ? 1 : 2).map((p) => (
                 <View key={p.id} style={{ marginLeft: -9 }}>
                   <Face p={p} size={30} />
                 </View>
@@ -393,7 +439,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
             backgroundColor: ink,
             borderRadius: 32,
             gap: 8,
-            paddingHorizontal: 15,
+            paddingHorizontal: 12,
             minHeight: 52,
             boxShadow: '0 4px 14px #10182d26',
           }}

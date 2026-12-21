@@ -65,6 +65,9 @@ export type Layer = {
     | 'badges'
     | 'walk'
     | 'wardrobe'
+    | 'atlas'
+    | 'reward'
+    | 'focus'
   id?: number
 }
 export type Session = {

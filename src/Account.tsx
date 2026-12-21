@@ -163,7 +163,7 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
             size={17}
             style={{ textAlign: 'center', maxWidth: 305, lineHeight: 24, marginBottom: 13 * k }}
           >
-            Meet between classes. Walk together. Trade your kilometres for new looks.
+            Walk or focus to earn sparks. Unlock new worlds together with your friends.
           </T>
           <Button style={{ width: '100%', backgroundColor: green }} onPress={() => set('create')}>
             <T bold={2}>Create a circle</T>

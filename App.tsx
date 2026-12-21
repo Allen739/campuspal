@@ -1,3 +1,4 @@
+import { Atlas, Focus, Reward } from './src/Atlas'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Animated, AppState, BackHandler, Platform, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -150,6 +151,7 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
       const { state } = await post(path, token, p)
       if (state && n >= latest.current) {
         revision.current = state.revision
+        state.journey.receivedAt = Date.now()
         set(state)
         latest.current = n
         flag(false)
@@ -275,6 +277,9 @@ function Screen({
           <T color="white">{notice || 'Offline · Reconnecting…'}</T>
         </View>
       )}
+      {layer?.page === 'atlas' && <Atlas notice={notice} />}
+      {layer?.page === 'focus' && <Focus notice={notice} />}
+      {layer?.page === 'reward' && <Reward notice={notice} earned={layer.id!} />}
       {layer?.page === 'free' && <FreeNow notice={notice} />}
       {layer?.page === 'place' && <PlaceGroup id={layer.id!} notice={notice} />}
       {layer?.page === 'status' && <Status notice={notice} />}

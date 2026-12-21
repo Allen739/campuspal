@@ -108,4 +108,5 @@ export type Journey = {
   island: number
   roof: number
   now: number
+  receivedAt?: number
 }
