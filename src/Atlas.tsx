@@ -160,7 +160,7 @@ export function Focus({ notice }: { notice: string }) {
           <Countdown j={j} />
         ) : (
           <T bold={3} size={24}>
-            {j.focus ? 'Grow your world' : 'Your first spark'}
+            {j.focus || j.meters >= 100 ? 'Grow your world' : 'Your first spark'}
           </T>
         )}
         <T size={14} style={{ textAlign: 'center', lineHeight: 21 }}>
@@ -260,6 +260,68 @@ export function Preview({ index, notice }: { index: number; notice: string }) {
     </Sheet>
   )
 }
+// All twelve sparks share one short, non-interactive animation.
+function SparkBurst() {
+  const reduce = useContext(Reduced)
+  const v = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    if (reduce) return
+    const burst = Animated.timing(v, {
+      toValue: 1,
+      duration: 1120,
+      delay: 180,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: native,
+      isInteraction: false,
+    })
+    burst.start()
+    return () => burst.stop()
+  }, [reduce, v])
+  if (reduce) return null
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '40%' }}>
+      {Array.from({ length: 12 }, (_, i) => {
+        const angle = (i * Math.PI) / 6
+        const radius = i % 2 ? 103 : 145
+        return (
+          <Animated.View
+            key={i}
+            style={{
+              position: 'absolute',
+              opacity: v.interpolate({ inputRange: [0, 0.2, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+              transform: [
+                { translateX: Animated.multiply(v, Math.sin(angle) * radius) },
+                {
+                  translateY: v.interpolate({
+                    inputRange: [0, 0.72, 1],
+                    outputRange: [
+                      0,
+                      Math.cos(angle) * radius * 0.65 - 32,
+                      Math.cos(angle) * radius * 0.8,
+                    ],
+                  }),
+                },
+                {
+                  rotate: v.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['0deg', i % 2 ? '150deg' : '-150deg'],
+                  }),
+                },
+                { scale: v.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, 1.3, 0.25] }) },
+              ],
+            }}
+          >
+            <Sparkles
+              color={['#ffbd19', '#ff6883', '#48a7ef', '#fff'][i % 4]}
+              fill="#ffdf45"
+              size={i % 2 ? 18 : 24}
+            />
+          </Animated.View>
+        )
+      })}
+    </View>
+  )
+}
 export function Reward({ notice, earned }: { notice: string; earned: number }) {
   const { s, open, send } = useApp()
   const { level, here, next, left } = voyage(s.journey.total)
@@ -280,6 +342,7 @@ export function Reward({ notice, earned }: { notice: string; earned: number }) {
             </Float>
           </Pop>
         )}
+        <SparkBurst />
         <T size={27} bold={3}>
           {unlocked ? here.name : '+' + spark(earned)}
         </T>

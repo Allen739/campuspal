@@ -1,4 +1,5 @@
-import { memo } from 'react'
+import { memo, useContext } from 'react'
+import { Reduced } from './Motion'
 import { Animated, useWindowDimensions } from 'react-native'
 import Svg, {
   Circle,
@@ -6,6 +7,7 @@ import Svg, {
   Ellipse,
   G,
   LinearGradient,
+  RadialGradient,
   Path,
   Rect,
   Stop,
@@ -273,6 +275,15 @@ function Crossing({ night, island, roof, stage }: DistrictProps) {
           </G>
         )
       })}
+      {night && (
+        <G>
+          <Circle cx={257} cy={206} r={115} fill="url(#pinkGlow)" />
+          <Ellipse cx={339} cy={348} rx={113} ry={95} fill="url(#skyGlow)" />
+          <Ellipse cx={95} cy={333} rx={82} ry={136} fill="url(#pinkGlow)" />
+          <Circle cx={99} cy={631} r={106} fill="url(#skyGlow)" />
+          <Circle cx={350} cy={625} r={118} fill="url(#pinkGlow)" />
+        </G>
+      )}
       <G x={258} y={317} fill="none" strokeLinecap="round">
         <Path
           d="M-38 0Q-3 -70 0 -183Q3 -70 38 0L-18 -59L15 -66L-12 -93H12L-15 -66L18 -59Z"
@@ -299,6 +310,14 @@ const Still = memo(function Still(props: DistrictProps) {
   return (
     <Svg width="100%" height="100%" viewBox="-129 -100 660 1074" preserveAspectRatio="none">
       <Defs>
+        <RadialGradient id="pinkGlow">
+          <Stop offset="0" stopColor="#ff437a" stopOpacity={0.55} />
+          <Stop offset="1" stopColor="#ff437a" stopOpacity={0} />
+        </RadialGradient>
+        <RadialGradient id="skyGlow">
+          <Stop offset="0" stopColor="#34d6fa" stopOpacity={0.46} />
+          <Stop offset="1" stopColor="#34d6fa" stopOpacity={0} />
+        </RadialGradient>
         <G id="cherry">
           <Sakura />
         </G>
@@ -336,6 +355,7 @@ const Still = memo(function Still(props: DistrictProps) {
 })
 export function District({ clock, ...props }: DistrictProps & { clock: Animated.Value }) {
   const w = Math.min(540, useWindowDimensions().width)
+  const reduce = useContext(Reduced)
   const drift = clock.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 42, 0] })
   return (
     <>
@@ -350,10 +370,12 @@ export function District({ clock, ...props }: DistrictProps & { clock: Animated.
             left: '22%',
             transform: [
               {
-                translateX: clock.interpolate({
-                  inputRange: [0, 0.65, 1],
-                  outputRange: [-w * 1.4, w * 2.4, w * 2.4],
-                }),
+                translateX: reduce
+                  ? w * 0.08
+                  : clock.interpolate({
+                      inputRange: [0, 0.65, 1],
+                      outputRange: [-w * 1.4, w * 2.4, w * 2.4],
+                    }),
               },
             ],
           }}
