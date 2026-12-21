@@ -1,3 +1,4 @@
+import { Connect } from './src/Connect'
 import { Atlas, CottageSheet, Preview, Focus, Reward } from './src/Atlas'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Animated, AppState, BackHandler, Platform, View } from 'react-native'
@@ -9,8 +10,8 @@ import { Inter_500Medium as Medium } from '@expo-google-fonts/inter/500Medium'
 import { Inter_600SemiBold as Strong } from '@expo-google-fonts/inter/600SemiBold'
 import { Nunito_800ExtraBold as Round } from '@expo-google-fonts/nunito/800ExtraBold'
 import { Emblem, tabIcons } from './src/Emblem'
-import { Paused, Reduced, useMotionPreference, feedback } from './src/Motion'
-import { post, readToken, saveToken } from './src/api'
+import { Paused, Reduced, useMotionPreference, feedback, Enter } from './src/Motion'
+import { post, readToken, saveToken, loadOrigin } from './src/api'
 import {
   Button,
   center,
@@ -66,14 +67,14 @@ function Tabs({ tab }: { tab: number }) {
         backgroundColor: '#fffffffa',
         borderWidth: 1,
         borderColor: '#ffffffcc',
-        boxShadow: '0 8px 24px #1a20301b',
+        boxShadow: '0 10px 28px #17153626, 0 2px 5px #17153610',
       }}
     >
       <Animated.View
         style={{
           position: 'absolute',
           left: 4,
-          backgroundColor: '#e4f8a9',
+          backgroundColor: '#d9fa78',
           borderRadius: 36,
           width: unit,
           height: 56,
@@ -275,7 +276,9 @@ function Screen({
   return (
     <>
       <Paused.Provider value={!!layer}>
-        {tab === 0 ? <Campus meters={tracker.trip.meters} /> : <Page />}
+        <Enter key={tab} flex travel={15}>
+          {tab === 0 ? <Campus meters={tracker.trip.meters} /> : <Page />}
+        </Enter>
       </Paused.Provider>
       <Tabs tab={tab} />
       {(notice || offline) && !layer && (
@@ -317,11 +320,19 @@ export default function App() {
   const reduced = useMotionPreference()
   const [ready, error] = useFonts({ Body, Medium, Strong, Round })
   const [token, set] = useState<string | null>(null)
-  useEffect(() => {
-    readToken()
-      .then((t) => set(t || ''))
-      .catch(() => set(''))
-  }, [])
+  const [needsHost, configure] = useState(false)
+  function boot() {
+    void loadOrigin()
+      .then(async (ok) => {
+        configure(!ok)
+        set(ok ? (await readToken()) || '' : '')
+      })
+      .catch(() => {
+        configure(Platform.OS !== 'web' && !__DEV__ && !process.env.EXPO_PUBLIC_API_URL)
+        set('')
+      })
+  }
+  useEffect(boot, [])
   async function start(t: string) {
     await saveToken(t)
     set(t)
@@ -344,6 +355,8 @@ export default function App() {
               <View style={{ flex: 1, ...center }}>
                 <ActivityIndicator color={muted} />
               </View>
+            ) : needsHost ? (
+              <Connect onReady={boot} />
             ) : token ? (
               <Home token={token} exit={() => void start('')} />
             ) : (
