@@ -22,9 +22,13 @@ export const awards = [
 export const products = ['Bow tie', 'Shades', 'Headphones', 'Heart glasses', 'Star glasses']
 export const costs = [2000, 3000, 14000, 5000, 8000]
 export const periods = ['Week', 'Month', 'Year']
+export const activities = ['Walk', 'Lunch', 'Study', 'Coffee'] as const
+export const windows = [15, 30, 60, 120]
+export type Pin = { latitude: number; longitude: number }
 export type Person = {
   id: number
   name: string
+  activity: number
   face: number
   place: number
   until: number
@@ -36,14 +40,25 @@ export type Message = {
   id: number
   src: number
   dst: number
-  kind: 'text' | 'badge' | 'invite' | 'photo' | 'wave'
+  kind: 'gift' | 'text' | 'badge' | 'invite' | 'photo' | 'wave'
   body: string
   at: number
   seen: number
   accepted: number
+  activity: number
+  pin: Pin | null
+  closed: number
+  heart: number
+  quote: string | null
+  note: string
+  expires: number
 }
 export type Snapshot = {
   id: number
+  revision: string
+  typing: number[]
+  goal: number
+  days: { localday: number; meters: number; seconds: number; walks: number }[]
   code: string
   circle: string
   people: Person[]

@@ -103,3 +103,83 @@ test('Two friends walk, earn, spend and share privately across a server restart'
   await A('logout')
   await A('state', {}, 401)
 })
+
+test('Live plans, private directions, replies, reactions, dismissal and gifting', async (t) => {
+  let time = Date.UTC(2026, 10, 18, 9)
+  const server = createApp(':memory:', () => time)
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  t.after(() => server.close())
+  async function post(token, path, body = {}, expected = 200) {
+    const r = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: JSON.stringify(body),
+    })
+    const result = await r.json()
+    assert.equal(r.status, expected, path + ' ' + JSON.stringify(result.error))
+    return result
+  }
+  const join = (login, code) =>
+    post('', 'signup', {
+      name: login,
+      login,
+      code,
+      password: 'test-only',
+      circle: 'Campus',
+      face: 1,
+    })
+  const a = await join('Asha'),
+    b = await join('Ben', a.state.code),
+    c = await join('Cleo', a.state.code)
+  const A = (...args) => post(a.token, ...args),
+    B = (...args) => post(b.token, ...args)
+  const to = b.state.id,
+    revision = (await B('state')).state.revision
+  const waiting = B('changes', { revision })
+  await A('status', { free: true, minutes: 30, place: 1, activity: 3 })
+  const other = (await waiting).state.people[0]
+  assert.equal(other.until, time + 1800000)
+  assert.equal(other.activity, 3)
+  await A('goal', { goal: 444 }, 400)
+  assert.equal((await A('goal', { goal: 10000 })).state.goal, 10000)
+  const bad = {
+    to,
+    kind: 'invite',
+    body: 0,
+    activity: 2,
+    note: 'South steps',
+    pin: { latitude: 100, longitude: 30 },
+  }
+  await A('message', bad, 400)
+  const pin = { latitude: -6.8, longitude: 39.2 }
+  const plan = (await A('message', { ...bad, pin })).state.messages.at(-1)
+  assert.deepEqual(plan.pin, pin)
+  assert.equal((await post(c.token, 'state')).state.messages.length, 0)
+  await post(c.token, 'dismiss', { message: plan.id }, 400)
+  await post(c.token, 'message', { kind: 'text', to, reply: plan.id, body: 'Hi' }, 400)
+  await A('heart', { message: plan.id, active: true }, 404)
+  await B('heart', { message: plan.id, active: true })
+  await B('message', { to: a.state.id, kind: 'text', reply: plan.id, body: 'I can make it!' })
+  const chat = (await A('state')).state.messages
+  assert.equal(chat[0].heart, 1)
+  assert.equal(chat[1].quote, 'Library')
+  await B('dismiss', { message: plan.id })
+  await B('accept', { message: plan.id }, 400)
+  assert.equal((await A('state')).state.messages[0].pin, null)
+  await A('message', { ...bad, pin })
+  const start = (await A('start')).state.walking
+  time += 7200001
+  const result = await A('finish', { meters: 4000, start, offset: 0 })
+  assert.equal(result.state.messages.at(-1).pin, null)
+  assert.equal(result.state.days[0].meters, 4000)
+  await B('gift', { to: a.state.id, item: 0 }, 400)
+  await A('gift', { to, item: 0 })
+  await A('gift', { to, item: 0 }, 400)
+  const receiver = (await B('state')).state
+  assert.deepEqual(receiver.owned, [0])
+  assert.equal(receiver.balance, 0)
+  assert.equal(receiver.messages.at(-1).kind, 'gift')
+  assert.equal((await A('state')).state.balance, 2000)
+  await B('delete', { password: 'test-only' })
+  assert.equal((await A('state')).state.balance, 2000)
+})
