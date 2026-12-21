@@ -75,10 +75,14 @@ export function createApp(
     if (limits.size > 2000) for (const [key, v] of limits) if (v.until < t) limits.delete(key)
   }
   async function stats(id) {
-    const walks = await all(`SELECT * FROM walks WHERE uid=? ORDER BY at,${db.walkOrder}`, id),
-      owned = (await all('SELECT item FROM purchases WHERE uid=?', id)).map((v) => v.item)
+    const walks = await all(
+        `SELECT meters,seconds,localday,buddy,hour,at FROM walks WHERE uid=? ORDER BY at,${db.walkOrder}`,
+        id,
+      ),
+      purchases = await all('SELECT item,price,payer FROM purchases WHERE uid=?', id),
+      owned = purchases.map((v) => v.item)
     const earned = Array(9).fill(0),
-      dates = new Set(),
+      dates = new Map(),
       friends = new Set()
     let count = 0,
       total = 0,
@@ -87,7 +91,16 @@ export function createApp(
     for (const w of walks) {
       total += w.meters
       longest = Math.max(w.meters, longest)
-      dates.add(w.localday)
+      const entry = dates.get(w.localday) ?? {
+        localday: w.localday,
+        meters: 0,
+        seconds: 0,
+        walks: 0,
+      }
+      entry.meters += w.meters
+      entry.seconds += w.seconds
+      entry.walks++
+      dates.set(w.localday, entry)
       if (w.buddy) friends.add(w.buddy)
       progress = [
         total / 100,
@@ -104,15 +117,15 @@ export function createApp(
         return earned[i] ? 1 : v
       })
     }
-    const paid = (
-      await all('SELECT item,price FROM purchases WHERE uid=? AND payer IS NULL', id)
-    ).reduce((a, r) => a + (r.price ?? costs[r.item]), 0)
+    const paid = purchases.reduce(
+      (a, r) => (r.payer === null ? a + (r.price ?? costs[r.item]) : a),
+      0,
+    )
     const gifted = (await get('SELECT coalesce(sum(price),0) total FROM spending WHERE uid=?', id))
       .total
-    const days = await all(
-      'SELECT localday,sum(meters) meters,sum(seconds) seconds,count(*) walks FROM walks WHERE uid=? GROUP BY localday ORDER BY localday DESC LIMIT 366',
-      id,
-    )
+    const days = Array.from(dates.values())
+      .sort((a, b) => b.localday - a.localday)
+      .slice(0, 366)
     return { balance: total - paid - gifted, owned, earned, progress, days }
   }
   async function journey(u) {

@@ -13,7 +13,7 @@ import Svg, {
   Use,
 } from 'react-native-svg'
 import { destination, roofs } from './journey'
-import { Reduced, native } from './Motion'
+import { Paused, Reduced, native } from './Motion'
 
 // World coordinates match the campus camera. The two interactive buildings stay
 // anchored while the shoreline, vegetation and paths vary around them.
@@ -408,7 +408,8 @@ const Scene = memo(function Scene({ island, night, roof, stage }: SceneProps) {
 // No animation frame updates React state or re-renders the terrain.
 export const Island = memo(function Island(props: SceneProps) {
   const v = useRef(new Animated.Value(0)).current
-  const reduce = useContext(Reduced)
+  const paused = useContext(Paused)
+  const reduce = useContext(Reduced) || paused
   useEffect(() => {
     if (reduce) {
       v.setValue(0)

@@ -9,7 +9,7 @@ import { Inter_500Medium as Medium } from '@expo-google-fonts/inter/500Medium'
 import { Inter_600SemiBold as Strong } from '@expo-google-fonts/inter/600SemiBold'
 import { Nunito_800ExtraBold as Round } from '@expo-google-fonts/nunito/800ExtraBold'
 import { MapPin, ChartNoAxesColumn, MessagesSquare, Store } from 'lucide-react-native'
-import { Reduced, useMotionPreference, feedback } from './src/Motion'
+import { Paused, Reduced, useMotionPreference, feedback } from './src/Motion'
 import { post, readToken, saveToken } from './src/api'
 import {
   Button,
@@ -258,7 +258,9 @@ function Screen({
   const Page = [Campus, Leaderboard, Chats, Shop][tab]!
   return (
     <>
-      {tab === 0 ? <Campus meters={tracker.trip.meters} /> : <Page />}
+      <Paused.Provider value={!!layer}>
+        {tab === 0 ? <Campus meters={tracker.trip.meters} /> : <Page />}
+      </Paused.Provider>
       <Tabs tab={tab} />
       {(notice || offline) && !layer && (
         <View

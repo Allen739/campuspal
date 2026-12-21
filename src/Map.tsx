@@ -28,7 +28,7 @@ import {
 } from './ui'
 import { StatusBar } from 'expo-status-bar'
 import { LinearGradient } from 'expo-linear-gradient'
-import { Float, Reduced, feedback } from './Motion'
+import { MarkerMotion, Float, Reduced, feedback } from './Motion'
 import { icons } from './Plans'
 import { Island } from './Island'
 import { AtlasButton, Countdown } from './Atlas'
@@ -128,6 +128,9 @@ export function Campus({ meters = 0 }: { meters?: number }) {
   const buddy = plan
     ? s.people.find((p) => p.id === (plan.dst === me.id ? plan.src : plan.dst))
     : undefined
+  const unread = new Map<number, string>()
+  for (const m of s.messages)
+    if (!m.seen && m.kind === 'text' && m.dst === me.id) unread.set(m.src, m.body)
   const freePals = shown.filter((p) => p.id !== me.id)
   return (
     <View style={{ flex: 1, overflow: 'hidden' }}>
@@ -195,108 +198,108 @@ export function Campus({ meters = 0 }: { meters?: number }) {
             </Tap>
           </>
         )}
-        {clusters.map((group, i) => {
-          const p = group[0]!
-          const self = p.id === me.id,
-            place = p.place < 0 ? 7 : p.place,
-            [x, y] = pins[place]!
-          const msg = s.messages
-            .filter((m) => m.src === p.id && !m.seen && m.kind === 'text')
-            .at(-1)
-          const left = w * (0.5 + (x - 0.5) * zoom)
-          const Icon = icons[p.activity]!
-          const active = p.until > Date.now()
-          const point =
-            (Math.max(top + 90, Math.min(height - bottom - 249, height * y - 39 * k)) -
-              height * 0.5) *
-              zoom +
-            height * 0.5
-          return (
-            <Pop
-              key={p.id}
-              delay={i * 55}
-              style={{
-                position: 'absolute',
-                left: left - 48,
-                top: point,
-                width: 96,
-                ...center,
-              }}
-            >
-              <Tap
-                label={self ? 'My profile' : 'Chat with ' + p.name}
-                onPress={() => open(self ? { page: 'profile' } : { page: 'chat', id: p.id })}
-                style={center}
+        <MarkerMotion>
+          {clusters.map((group, i) => {
+            const p = group[0]!
+            const self = p.id === me.id,
+              place = p.place < 0 ? 7 : p.place,
+              [x, y] = pins[place]!
+            const msg = unread.get(p.id)
+            const left = w * (0.5 + (x - 0.5) * zoom)
+            const Icon = icons[p.activity]!
+            const active = p.until > Date.now()
+            const point =
+              (Math.max(top + 90, Math.min(height - bottom - 249, height * y - 39 * k)) -
+                height * 0.5) *
+                zoom +
+              height * 0.5
+            return (
+              <Pop
+                key={p.id}
+                delay={i * 55}
+                style={{
+                  position: 'absolute',
+                  left: left - 48,
+                  top: point,
+                  width: 96,
+                  ...center,
+                }}
               >
-                {msg && (
+                <Tap
+                  label={self ? 'My profile' : 'Chat with ' + p.name}
+                  onPress={() => open(self ? { page: 'profile' } : { page: 'chat', id: p.id })}
+                  style={center}
+                >
+                  {msg && (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        bottom: '104%',
+                        width: Math.min(206, w - 20),
+                        left: Math.max(58 - left, Math.min(-55, w - left - 168)),
+                        ...center,
+                        backgroundColor: 'white',
+                        borderRadius: 22,
+                        padding: 8,
+                      }}
+                    >
+                      <T lines={1} size={13}>
+                        {msg}
+                      </T>
+                    </View>
+                  )}
+                  <Float seed={p.face}>
+                    <Face p={p} size={72 * k} />
+                  </Float>
                   <View
                     style={{
-                      position: 'absolute',
-                      bottom: '104%',
-                      width: Math.min(206, w - 20),
-                      left: Math.max(58 - left, Math.min(-55, w - left - 168)),
-                      ...center,
-                      backgroundColor: 'white',
-                      borderRadius: 22,
-                      padding: 8,
+                      ...row,
+                      gap: 5,
+                      boxShadow: '0 3px 8px #1f254519',
+                      borderRadius: 16,
+                      paddingHorizontal: 11,
+                      paddingVertical: 5,
+                      marginTop: -2,
+                      backgroundColor: self ? ink : '#fff',
+                      maxWidth: 100,
                     }}
                   >
-                    <T lines={1} size={13}>
-                      {msg.body}
+                    {active && !self && <Icon color={ink} size={12} strokeWidth={2.5} />}
+                    <T
+                      style={{ flexShrink: 1 }}
+                      lines={1}
+                      bold={1}
+                      size={14}
+                      color={self ? 'white' : ink}
+                    >
+                      {self ? 'You' : p.name}
                     </T>
                   </View>
-                )}
-                <Float seed={p.face}>
-                  <Face p={p} size={72 * k} />
-                </Float>
-                <View
-                  style={{
-                    ...row,
-                    gap: 5,
-                    boxShadow: '0 3px 8px #1f254519',
-                    borderRadius: 16,
-                    paddingHorizontal: 11,
-                    paddingVertical: 5,
-                    marginTop: -2,
-                    backgroundColor: self ? ink : '#fff',
-                    maxWidth: 100,
-                  }}
-                >
-                  {active && !self && <Icon color={ink} size={12} strokeWidth={2.5} />}
-                  <T
-                    style={{ flexShrink: 1 }}
-                    lines={1}
-                    bold={1}
-                    size={14}
-                    color={self ? 'white' : ink}
-                  >
-                    {self ? 'You' : p.name}
-                  </T>
-                </View>
-              </Tap>
-              {group.length > 1 && (
-                <Tap
-                  label={'Friends at ' + places[place]}
-                  onPress={() => open({ page: 'place', id: place })}
-                  style={{
-                    ...row,
-                    position: 'absolute',
-                    right: -14,
-                    top: -10,
-                    backgroundColor: 'white',
-                    borderRadius: 24,
-                    padding: 4,
-                  }}
-                >
-                  <Face p={group[1]!} size={32} />
-                  <T size={12} bold={2}>
-                    +{group.length - 1}
-                  </T>
                 </Tap>
-              )}
-            </Pop>
-          )
-        })}
+                {group.length > 1 && (
+                  <Tap
+                    label={'Friends at ' + places[place]}
+                    onPress={() => open({ page: 'place', id: place })}
+                    style={{
+                      ...row,
+                      position: 'absolute',
+                      right: -14,
+                      top: -10,
+                      backgroundColor: 'white',
+                      borderRadius: 24,
+                      padding: 4,
+                    }}
+                  >
+                    <Face p={group[1]!} size={32} />
+                    <T size={12} bold={2}>
+                      +{group.length - 1}
+                    </T>
+                  </Tap>
+                )}
+              </Pop>
+            )
+          })}
+        </MarkerMotion>
       </Animated.View>
       <LinearGradient
         pointerEvents="none"

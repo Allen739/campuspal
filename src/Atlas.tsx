@@ -233,7 +233,7 @@ function Postcard({ index }: { index: number }) {
           width: width * 1.64,
           height: width * 2.67,
           left: -width * 0.32,
-          top: -width * 0.82,
+          top: -width * 0.643,
         }}
       >
         <Island island={index} night={biome === 9 || biome === 7} roof={s.journey.roof} stage={2} />
