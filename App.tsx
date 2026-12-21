@@ -1,3 +1,4 @@
+import { Atlas, CottageSheet, Preview, Focus, Reward } from './src/Atlas'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Animated, AppState, BackHandler, Platform, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -7,8 +8,8 @@ import { Inter_400Regular as Body } from '@expo-google-fonts/inter/400Regular'
 import { Inter_500Medium as Medium } from '@expo-google-fonts/inter/500Medium'
 import { Inter_600SemiBold as Strong } from '@expo-google-fonts/inter/600SemiBold'
 import { Nunito_800ExtraBold as Round } from '@expo-google-fonts/nunito/800ExtraBold'
-import { MapPin, ChartNoAxesColumn, MessagesSquare, Store } from 'lucide-react-native'
-import { Reduced, useMotionPreference, feedback } from './src/Motion'
+import { Emblem, tabIcons } from './src/Emblem'
+import { Paused, Reduced, useMotionPreference, feedback } from './src/Motion'
 import { post, readToken, saveToken } from './src/api'
 import {
   Button,
@@ -79,7 +80,7 @@ function Tabs({ tab }: { tab: number }) {
           transform: [{ translateX: Animated.multiply(x, unit) }],
         }}
       />
-      {[MapPin, ChartNoAxesColumn, MessagesSquare, Store].map((Icon, i) => {
+      {tabIcons.map((icon, i) => {
         const color = tab === i ? ink : '#71717a',
           name = ['Map', 'Leaderboard', 'Chats', 'Shop'][i]!
         return (
@@ -87,14 +88,30 @@ function Tabs({ tab }: { tab: number }) {
             key={name}
             label={name}
             onPress={() => go(i)}
-            style={{ ...center, gap: 4, height: 56, width: unit }}
+            style={{ ...center, gap: 2, height: 56, width: unit }}
           >
-            <Icon
-              color={color}
-              size={20}
-              strokeWidth={i === 1 ? 4 : 2.7}
-              fill={i === 2 ? color : 'none'}
-            />
+            <Animated.View
+              style={{
+                transform: [
+                  {
+                    translateY: x.interpolate({
+                      inputRange: [i - 0.7, i, i + 0.7],
+                      outputRange: [0, -2, 0],
+                      extrapolate: 'clamp',
+                    }),
+                  },
+                  {
+                    scale: x.interpolate({
+                      inputRange: [i - 0.7, i, i + 0.7],
+                      outputRange: [1, 1.16, 1],
+                      extrapolate: 'clamp',
+                    }),
+                  },
+                ],
+              }}
+            >
+              <Emblem name={icon} size={25} />
+            </Animated.View>
             <T bold={1} size={w < 365 ? 10 : 12} color={color}>
               {name}
             </T>
@@ -103,8 +120,8 @@ function Tabs({ tab }: { tab: number }) {
                 style={{
                   ...center,
                   position: 'absolute',
-                  top: 5,
-                  right: unit * 0.23,
+                  top: 1,
+                  right: unit * 0.18,
                   minWidth: 19,
                   height: 19,
                   borderRadius: 15,
@@ -150,6 +167,7 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
       const { state } = await post(path, token, p)
       if (state && n >= latest.current) {
         revision.current = state.revision
+        state.journey.receivedAt = Date.now()
         set(state)
         latest.current = n
         flag(false)
@@ -256,7 +274,9 @@ function Screen({
   const Page = [Campus, Leaderboard, Chats, Shop][tab]!
   return (
     <>
-      {tab === 0 ? <Campus meters={tracker.trip.meters} /> : <Page />}
+      <Paused.Provider value={!!layer}>
+        {tab === 0 ? <Campus meters={tracker.trip.meters} /> : <Page />}
+      </Paused.Provider>
       <Tabs tab={tab} />
       {(notice || offline) && !layer && (
         <View
@@ -275,6 +295,11 @@ function Screen({
           <T color="white">{notice || 'Offline · Reconnecting…'}</T>
         </View>
       )}
+      {layer?.page === 'atlas' && <Atlas notice={notice} start={layer.id} />}
+      {layer?.page === 'cottage' && <CottageSheet notice={notice} />}
+      {layer?.page === 'preview' && <Preview notice={notice} index={layer.id!} />}
+      {layer?.page === 'focus' && <Focus notice={notice} />}
+      {layer?.page === 'reward' && <Reward notice={notice} earned={layer.id!} />}
       {layer?.page === 'free' && <FreeNow notice={notice} />}
       {layer?.page === 'place' && <PlaceGroup id={layer.id!} notice={notice} />}
       {layer?.page === 'status' && <Status notice={notice} />}

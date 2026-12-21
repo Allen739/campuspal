@@ -1,3 +1,4 @@
+import { Emblem } from './Emblem'
 import { Recap } from './Recap'
 import { Float } from './Motion'
 import { useState } from 'react'
@@ -11,7 +12,7 @@ import {
   ActivityIndicator,
   Text,
 } from 'react-native'
-import { ArrowLeft, ArrowRight, Footprints, Share2 } from 'lucide-react-native'
+import { ArrowLeft, ArrowRight, Share2 } from 'lucide-react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import {
   Button,
@@ -163,7 +164,7 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
             size={17}
             style={{ textAlign: 'center', maxWidth: 305, lineHeight: 24, marginBottom: 13 * k }}
           >
-            Meet between classes. Walk together. Trade your kilometres for new looks.
+            Meet friends between classes. Walk or focus to unlock new worlds together.
           </T>
           <Button style={{ width: '100%', backgroundColor: green }} onPress={() => set('create')}>
             <T bold={2}>Create a circle</T>
@@ -408,7 +409,7 @@ export function Stats({ notice }: { notice: string }) {
     <Sheet title="My walks" notice={notice} subtitle={s.circle} plain>
       <Recap />
       <Button onPress={() => open({ page: 'walk' })}>
-        <Footprints color={green} />
+        <Emblem name="walk" size={26} />
         <T color="white" bold={1}>
           {s.walking ? 'Resume walk' : 'Start a walk'}
         </T>

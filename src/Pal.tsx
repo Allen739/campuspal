@@ -1,10 +1,11 @@
-import { Reduced } from './Motion'
+import { Paused, Reduced } from './Motion'
 import { useContext, useEffect, useState } from 'react'
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
 
 // Keep the main character crisp from a map pin up to the wardrobe mirror.
 export function Pal({ size, flower }: { size: number; flower: boolean }) {
-  const reduce = useContext(Reduced)
+  const paused = useContext(Paused)
+  const reduce = useContext(Reduced) || paused
   const [blink, set] = useState(false)
   useEffect(() => {
     if (size < 54 || reduce) {

@@ -18,6 +18,14 @@ curl -fsS http://127.0.0.1:8787/health
 
 The health endpoint checks SQLite and returns `{"ok":true}`. The container runs as the Node user. Ensure any bind mount is writable by that user. Keep the data volume when replacing a container.
 
+## Upgrade a circle
+
+With no deployment variables, the server uses SQLite. On Render or when `DATABASE_URL` is set, it uses PostgreSQL. A Render instance needs the database URL. The hosted health check reports process availability and avoids connecting to the database. Check an authenticated state request against a test account after deployment.
+
+Back up the database and rehearse the upgrade on a copy. Both drivers run [worlds.sql](../server/worlds.sql) at startup. This imports each existing member’s recorded metres once and credits one spark for every complete 100 m per member. A later restart preserves the stored circle total, including contributions from former members.
+
+Deploy the API and bundled web client together. The native app needs the updated API before it can read journey state. The container includes the shared model and journey files. Verify a focus claim from a second session and restart the server to confirm the world selection persists.
+
 ## Configure the public origin
 
 - Put the service behind HTTPS and keep the database directory outside the served `dist/` directory. Use one origin for the web client and `/api/`.
@@ -34,6 +42,7 @@ The health endpoint checks SQLite and returns `{"ok":true}`. The container runs 
 | Availability | A chosen spot and activity are visible to the circle until the window ends or the user stops sharing. |
 | Invitations | A recipient has two hours to accept. Acceptance opens a two-hour window to start together. A precise pin is optional. The server clears ended or expired pins on the next state snapshot. Notes remain in chat. |
 | Walks | Recorded distance and pause state are checkpointed locally. The trail is held in memory. Completed walks store summaries including elapsed active time, local date and optional walking partner. |
+| Focus and worlds | Each member has a selected island, home colour, distance total, focus earnings and one optional start time and duration. An unclaimed timer survives a restart. Circle sparks stay after individual deletion. Deleting the last account removes the voyage. |
 | Messages | The client receives up to 100 recent messages per conversation and retrieves photos separately. The limit controls the response size, not retention. |
 | Account deletion | Deleting an account removes its conversations for both participants, its walks, sessions and owned items. Other members keep their own histories. Backups need a separate retention policy. |
 

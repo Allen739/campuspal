@@ -1,3 +1,4 @@
+import { frontier, sessions, roofs } from '../src/journey.ts'
 import { createServer } from 'node:http'
 import { sqlite, hostedDatabase } from './storage.mjs'
 import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto'
@@ -74,10 +75,14 @@ export function createApp(
     if (limits.size > 2000) for (const [key, v] of limits) if (v.until < t) limits.delete(key)
   }
   async function stats(id) {
-    const walks = await all(`SELECT * FROM walks WHERE uid=? ORDER BY at,${db.walkOrder}`, id),
-      owned = (await all('SELECT item FROM purchases WHERE uid=?', id)).map((v) => v.item)
+    const walks = await all(
+        `SELECT meters,seconds,localday,buddy,hour,at FROM walks WHERE uid=? ORDER BY at,${db.walkOrder}`,
+        id,
+      ),
+      purchases = await all('SELECT item,price,payer FROM purchases WHERE uid=?', id),
+      owned = purchases.map((v) => v.item)
     const earned = Array(9).fill(0),
-      dates = new Set(),
+      dates = new Map(),
       friends = new Set()
     let count = 0,
       total = 0,
@@ -86,7 +91,16 @@ export function createApp(
     for (const w of walks) {
       total += w.meters
       longest = Math.max(w.meters, longest)
-      dates.add(w.localday)
+      const entry = dates.get(w.localday) ?? {
+        localday: w.localday,
+        meters: 0,
+        seconds: 0,
+        walks: 0,
+      }
+      entry.meters += w.meters
+      entry.seconds += w.seconds
+      entry.walks++
+      dates.set(w.localday, entry)
       if (w.buddy) friends.add(w.buddy)
       progress = [
         total / 100,
@@ -103,16 +117,23 @@ export function createApp(
         return earned[i] ? 1 : v
       })
     }
-    const paid = (
-      await all('SELECT item,price FROM purchases WHERE uid=? AND payer IS NULL', id)
-    ).reduce((a, r) => a + (r.price ?? costs[r.item]), 0)
+    const paid = purchases.reduce(
+      (a, r) => (r.payer === null ? a + (r.price ?? costs[r.item]) : a),
+      0,
+    )
     const gifted = (await get('SELECT coalesce(sum(price),0) total FROM spending WHERE uid=?', id))
       .total
-    const days = await all(
-      'SELECT localday,sum(meters) meters,sum(seconds) seconds,count(*) walks FROM walks WHERE uid=? GROUP BY localday ORDER BY localday DESC LIMIT 366',
-      id,
-    )
+    const days = Array.from(dates.values())
+      .sort((a, b) => b.localday - a.localday)
+      .slice(0, 366)
     return { balance: total - paid - gifted, owned, earned, progress, days }
+  }
+  async function journey(u) {
+    return get(
+      'SELECT meters,focus,started,length,island,roof,total FROM explorers JOIN voyages ON voyages.code=? WHERE uid=?',
+      u.code,
+      u.id,
+    )
   }
   async function snapshot(u) {
     const t = now(),
@@ -161,6 +182,7 @@ export function createApp(
       people,
       messages,
       history,
+      journey: { ...(await journey(u)), now: t },
       walking: u.walking,
       goal: u.goal,
       typing: people.filter((p) => typing.get(p.id + ':' + id) > t).map((p) => p.id),
@@ -228,6 +250,8 @@ export function createApp(
             code,
           )
         ).id
+        await run('INSERT INTO explorers(uid) VALUES (?)', uid)
+        await run('INSERT INTO voyages(code) VALUES (?) ON CONFLICT DO NOTHING', code)
       } else {
         check(user && timingSafeEqual(user.secret, secret), 'Check your username and password.')
         uid = user.id
@@ -271,7 +295,13 @@ export function createApp(
         await run('DELETE FROM sessions WHERE uid=?', id)
         await run('DELETE FROM spending WHERE uid=?', id)
         await run('DELETE FROM purchases WHERE uid=?', id)
+        await run('DELETE FROM explorers WHERE uid=?', id)
         await run('DELETE FROM users WHERE id=?', id)
+        await run(
+          'DELETE FROM voyages WHERE code=? AND NOT EXISTS (SELECT 1 FROM users WHERE code=?)',
+          u.code,
+          u.code,
+        )
         await run(
           'DELETE FROM circles WHERE code=? AND NOT EXISTS (SELECT 1 FROM users WHERE code=?)',
           u.code,
@@ -308,7 +338,43 @@ export function createApp(
           id,
         )
         break
+      case 'focus': {
+        const j = await journey(u)
+        check(!j.started, 'Your timer is already running.')
+        check(!u.walking, 'Finish your walk first.')
+        check(
+          sessions.some((o) => o.seconds === p.seconds) && (p.seconds !== 15 || !j.focus),
+          'Choose a focus time.',
+        )
+        await run('UPDATE explorers SET started=?, length=? WHERE uid=?', t, p.seconds, id)
+        break
+      }
+      case 'collect':
+      case 'stopFocus': {
+        const j = await journey(u)
+        check(j.started && j.started === p.start, 'This timer has already ended.')
+        const reward = path === 'collect' ? sessions.find((o) => o.seconds === j.length).reward : 0
+        if (reward) {
+          check(t >= j.started + j.length * 1000, 'Your timer is still running.')
+          await run('UPDATE voyages SET total=total+? WHERE code=?', reward, u.code)
+        }
+        await run('UPDATE explorers SET started=0,length=0,focus=focus+? WHERE uid=?', reward, id)
+        break
+      }
+      case 'travel': {
+        const j = await journey(u)
+        check(
+          Number.isSafeInteger(p.island) && p.island >= 0 && p.island <= frontier(j.total),
+          'That world is still locked.',
+        )
+        await run('UPDATE explorers SET island=? WHERE uid=?', p.island, id)
+        break
+      }
+      case 'paint':
+        await run('UPDATE explorers SET roof=? WHERE uid=?', index(p.roof, roofs.length), id)
+        break
       case 'start':
+        check(!(await journey(u)).started, 'End your focus timer first.')
         check(!u.walking, 'Already recording.')
         await run('UPDATE users SET walking=? WHERE id=?', t, id)
         break
@@ -344,6 +410,10 @@ export function createApp(
             'Accept a fresh walk invitation before starting together.',
           )
         }
+        const { meters } = await journey(u)
+        const sparks = Math.floor((meters + p.meters) / 100) - Math.floor(meters / 100)
+        await run('UPDATE explorers SET meters=meters+? WHERE uid=?', p.meters, id)
+        if (sparks) await run('UPDATE voyages SET total=total+? WHERE code=?', sparks, u.code)
         const local = u.walking - p.offset * 60000
 
         await run(

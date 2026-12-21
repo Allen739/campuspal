@@ -1,16 +1,7 @@
-import { useState, useRef, useContext } from 'react'
+import { Emblem } from './Emblem'
+import { useEffect, useState, useRef, useContext } from 'react'
 import { View, Image, Animated, PanResponder, Platform } from 'react-native'
-import {
-  Navigation,
-  Footprints,
-  Plus,
-  Users,
-  Moon,
-  Sun,
-  ZoomIn,
-  ZoomOut,
-  ArrowUpRight,
-} from 'lucide-react-native'
+import { Paintbrush, ZoomIn, ZoomOut, ArrowUpRight } from 'lucide-react-native'
 import {
   center,
   green,
@@ -28,8 +19,11 @@ import {
 } from './ui'
 import { StatusBar } from 'expo-status-bar'
 import { LinearGradient } from 'expo-linear-gradient'
-import { Float, Reduced, feedback } from './Motion'
+import { MarkerMotion, Float, Reduced, feedback } from './Motion'
 import { icons } from './Plans'
+import { Island } from './Island'
+import { AtlasButton, Countdown } from './Atlas'
+import { voyage } from './journey'
 import { places, distance } from './model'
 const tool = {
   ...center,
@@ -52,6 +46,26 @@ const pins = [
 export function Campus({ meters = 0 }: { meters?: number }) {
   const { me, s, open } = useApp(),
     { w, height, top, bottom, k } = useSize()
+  const j = s.journey
+  const arrival = useRef(new Animated.Value(1)).current
+  const prior = useRef(j.island)
+  useEffect(() => {
+    if (prior.current === j.island) return
+    prior.current = j.island
+    reset(1)
+    if (reduce) return
+    arrival.setValue(1.24)
+    const animation = Animated.spring(arrival, {
+      toValue: 1,
+      damping: 18,
+      stiffness: 125,
+      useNativeDriver: Platform.OS !== 'web',
+    })
+    animation.start()
+    return () => animation.stop()
+  }, [j.island])
+  const v = voyage(j.total)
+  const stage = j.island < v.level ? 3 : Math.floor(v.fraction * 3)
   const hour = new Date().getHours()
   const [manual, theme] = useState<boolean>(),
     [zoom, scale] = useState(1)
@@ -105,6 +119,9 @@ export function Campus({ meters = 0 }: { meters?: number }) {
   const buddy = plan
     ? s.people.find((p) => p.id === (plan.dst === me.id ? plan.src : plan.dst))
     : undefined
+  const unread = new Map<number, string>()
+  for (const m of s.messages)
+    if (!m.seen && m.kind === 'text' && m.dst === me.id) unread.set(m.src, m.body)
   const freePals = shown.filter((p) => p.id !== me.id)
   return (
     <View style={{ flex: 1, overflow: 'hidden' }}>
@@ -113,119 +130,182 @@ export function Campus({ meters = 0 }: { meters?: number }) {
         {...drag.panHandlers}
         style={{ position: 'absolute', width: w, height, transform: pan.getTranslateTransform() }}
       >
-        <Image
-          source={night ? require('../assets/evening.png') : require('../assets/campus.png')}
-          resizeMode="stretch"
+        <Animated.View
+          key={j.island}
           style={{
             position: 'absolute',
+            transform: [{ scale: arrival }],
             top: height * (0.5 - 0.614416 * zoom),
             left: w * (0.5 - 0.8208955 * zoom),
             width: (w * 660 * zoom) / 402,
             height: (height * 1074 * zoom) / 874,
           }}
-        />
-        {clusters.map((group, i) => {
-          const p = group[0]!
-          const self = p.id === me.id,
-            place = p.place < 0 ? 7 : p.place,
-            [x, y] = pins[place]!
-          const msg = s.messages
-            .filter((m) => m.src === p.id && !m.seen && m.kind === 'text')
-            .at(-1)
-          const left = w * (0.5 + (x - 0.5) * zoom)
-          const Icon = icons[p.activity]!
-          const active = p.until > Date.now()
-          const point =
-            (Math.max(top + 90, Math.min(height - bottom - 222, height * y - 39 * k)) -
-              height * 0.5) *
-              zoom +
-            height * 0.5
-          return (
-            <Pop
-              key={p.id}
-              delay={i * 55}
+        >
+          {j.island ? (
+            <Island island={j.island} night={night} roof={j.roof} stage={stage} />
+          ) : (
+            <Image
+              source={night ? require('../assets/evening.png') : require('../assets/campus.png')}
+              resizeMode="stretch"
+              style={{ width: '100%', height: '100%' }}
+            />
+          )}
+        </Animated.View>
+        {!j.island && (
+          <Tap
+            label="Explore the boat route"
+            onPress={() => open({ page: 'atlas' })}
+            style={{
+              position: 'absolute',
+              width: 52,
+              height: 58,
+              left: w * (0.5 + 0.37 * zoom) - 26,
+              top: height * (0.5 - 0.146 * zoom) - 29,
+            }}
+          >
+            {null}
+          </Tap>
+        )}
+        {!!j.island && (
+          <>
+            <Tap
+              label="Visit cottage"
+              onPress={() => open({ page: 'cottage' })}
               style={{
                 position: 'absolute',
-                left: left - 48,
-                top: point,
-                width: 96,
-                ...center,
+                left: w * (0.5 - 0.24 * zoom) - 34,
+                top: height * (0.5 - 0.075 * zoom) - 34,
+                width: 68,
+                height: 68,
               }}
             >
-              <Tap
-                label={self ? 'My profile' : 'Chat with ' + p.name}
-                onPress={() => open(self ? { page: 'profile' } : { page: 'chat', id: p.id })}
-                style={center}
+              <View
+                style={{ ...tool, width: 30, height: 30, marginTop: -7, alignSelf: 'flex-end' }}
               >
-                {msg && (
+                <Paintbrush color={ink} size={16} />
+              </View>
+            </Tap>
+            <Tap
+              label="Focus at landmark"
+              onPress={() => open({ page: 'focus' })}
+              style={{
+                position: 'absolute',
+                left: w * (0.5 + 0.16 * zoom) - 34,
+                top: height * (0.5 - 0.2 * zoom) - 41,
+                width: 68,
+                height: 82,
+              }}
+            >
+              <View
+                style={{ ...tool, width: 30, height: 30, alignSelf: 'flex-end', marginRight: -12 }}
+              >
+                <Emblem name="focus" size={21} />
+              </View>
+            </Tap>
+          </>
+        )}
+        <MarkerMotion>
+          {clusters.map((group, i) => {
+            const p = group[0]!
+            const self = p.id === me.id,
+              place = p.place < 0 ? 7 : p.place,
+              [x, y] = pins[place]!
+            const msg = unread.get(p.id)
+            const left = w * (0.5 + (x - 0.5) * zoom)
+            const icon = icons[p.activity]!
+            const active = p.until > Date.now()
+            const point =
+              (Math.max(top + 90, Math.min(height - bottom - 249, height * y - 39 * k)) -
+                height * 0.5) *
+                zoom +
+              height * 0.5
+            return (
+              <Pop
+                key={p.id}
+                delay={i * 55}
+                style={{
+                  position: 'absolute',
+                  left: left - 48,
+                  top: point,
+                  width: 96,
+                  ...center,
+                }}
+              >
+                <Tap
+                  label={self ? 'My profile' : 'Chat with ' + p.name}
+                  onPress={() => open(self ? { page: 'profile' } : { page: 'chat', id: p.id })}
+                  style={center}
+                >
+                  {msg && (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        bottom: '104%',
+                        width: Math.min(206, w - 20),
+                        left: Math.max(58 - left, Math.min(-55, w - left - 168)),
+                        ...center,
+                        backgroundColor: 'white',
+                        borderRadius: 22,
+                        padding: 8,
+                      }}
+                    >
+                      <T lines={1} size={13}>
+                        {msg}
+                      </T>
+                    </View>
+                  )}
+                  <Float seed={p.face}>
+                    <Face p={p} size={72 * k} />
+                  </Float>
                   <View
                     style={{
-                      position: 'absolute',
-                      bottom: '104%',
-                      width: Math.min(206, w - 20),
-                      left: Math.max(58 - left, Math.min(-55, w - left - 168)),
-                      ...center,
-                      backgroundColor: 'white',
-                      borderRadius: 22,
-                      padding: 8,
+                      ...row,
+                      gap: 5,
+                      boxShadow: '0 3px 8px #1f254519',
+                      borderRadius: 16,
+                      paddingHorizontal: 11,
+                      paddingVertical: 5,
+                      marginTop: -2,
+                      backgroundColor: self ? ink : '#fff',
+                      maxWidth: 100,
                     }}
                   >
-                    <T lines={1} size={13}>
-                      {msg.body}
+                    {active && !self && <Emblem name={icon} size={16} />}
+                    <T
+                      style={{ flexShrink: 1 }}
+                      lines={1}
+                      bold={1}
+                      size={14}
+                      color={self ? 'white' : ink}
+                    >
+                      {self ? 'You' : p.name}
                     </T>
                   </View>
-                )}
-                <Float seed={p.face}>
-                  <Face p={p} size={72 * k} />
-                </Float>
-                <View
-                  style={{
-                    ...row,
-                    gap: 5,
-                    boxShadow: '0 3px 8px #1f254519',
-                    borderRadius: 16,
-                    paddingHorizontal: 11,
-                    paddingVertical: 5,
-                    marginTop: -2,
-                    backgroundColor: self ? ink : '#fff',
-                    maxWidth: 100,
-                  }}
-                >
-                  {active && !self && <Icon color={ink} size={12} strokeWidth={2.5} />}
-                  <T
-                    style={{ flexShrink: 1 }}
-                    lines={1}
-                    bold={1}
-                    size={14}
-                    color={self ? 'white' : ink}
-                  >
-                    {self ? 'You' : p.name}
-                  </T>
-                </View>
-              </Tap>
-              {group.length > 1 && (
-                <Tap
-                  label={'Friends at ' + places[place]}
-                  onPress={() => open({ page: 'place', id: place })}
-                  style={{
-                    ...row,
-                    position: 'absolute',
-                    right: -14,
-                    top: -10,
-                    backgroundColor: 'white',
-                    borderRadius: 24,
-                    padding: 4,
-                  }}
-                >
-                  <Face p={group[1]!} size={32} />
-                  <T size={12} bold={2}>
-                    +{group.length - 1}
-                  </T>
                 </Tap>
-              )}
-            </Pop>
-          )
-        })}
+                {group.length > 1 && (
+                  <Tap
+                    label={'Friends at ' + places[place]}
+                    onPress={() => open({ page: 'place', id: place })}
+                    style={{
+                      ...row,
+                      position: 'absolute',
+                      right: -14,
+                      top: -10,
+                      backgroundColor: 'white',
+                      borderRadius: 24,
+                      padding: 4,
+                    }}
+                  >
+                    <Face p={group[1]!} size={32} />
+                    <T size={12} bold={2}>
+                      +{group.length - 1}
+                    </T>
+                  </Tap>
+                )}
+              </Pop>
+            )
+          })}
+        </MarkerMotion>
       </Animated.View>
       <LinearGradient
         pointerEvents="none"
@@ -286,10 +366,10 @@ export function Campus({ meters = 0 }: { meters?: number }) {
               theme(!night)
             }}
           >
-            {night ? <Sun color={ink} size={20} /> : <Moon color={ink} size={20} />}
+            <Emblem name={night ? 'sun' : 'moon'} size={26} />
           </Tap>
           <Tap label="Recenter map" style={tool} onPress={() => reset(1)}>
-            <Navigation color={ink} size={20} />
+            <Emblem name="locate" size={25} />
           </Tap>
         </View>
       </View>
@@ -300,30 +380,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
       >
         {zoom === 1 ? <ZoomIn color={ink} size={20} /> : <ZoomOut color={ink} size={20} />}
       </Tap>
-      {!count && zoom === 1 && (
-        <Pop style={{ position: 'absolute', top: top + 94, alignSelf: 'center', width: '83%' }}>
-          <Tap
-            style={{ ...row, gap: 12, padding: 16, borderRadius: 28, backgroundColor: '#ffffffef' }}
-            onPress={() => open({ page: s.people.length === 1 ? 'profile' : 'status' })}
-          >
-            <Users size={21} color={ink} />
-            <View style={{ flex: 1 }}>
-              <T bold={2} lines={1}>
-                {s.circle}
-              </T>
-              <T size={14} color="#66666d">
-                {s.people.length === 1
-                  ? 'Invite friends to walk with you'
-                  : free
-                    ? 'Free at ' + places[me.place] + ' · Waiting for friends'
-                    : 'Choose a spot to meet friends'}
-              </T>
-            </View>
-            <Plus size={18} color={ink} />
-          </Tap>
-        </Pop>
-      )}
-
+      <AtlasButton />
       <View
         style={{
           ...row,
@@ -335,6 +392,33 @@ export function Campus({ meters = 0 }: { meters?: number }) {
           justifyContent: 'flex-end',
         }}
       >
+        {!plan && (
+          <Tap
+            label="Focus"
+            onPress={() => open({ page: 'focus' })}
+            style={{
+              ...row,
+              ...center,
+              paddingHorizontal: w < 380 ? 11 : 15,
+              height: 52,
+              gap: 6,
+              backgroundColor: green,
+              borderRadius: 30,
+              boxShadow: '0 3px 10px #20312126',
+            }}
+          >
+            <Emblem name="focus" size={24} />
+            {j.started ? (
+              <Countdown j={j} small />
+            ) : (
+              (!count || w > 385) && (
+                <T bold={2} size={14}>
+                  {j.focus || count ? 'Focus' : 'Focus · 15 sec'}
+                </T>
+              )
+            )}
+          </Tap>
+        )}
         {plan && buddy ? (
           <Tap
             label="View meetup"
@@ -365,7 +449,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
             label="Free now"
             style={{
               ...row,
-              paddingHorizontal: 13,
+              paddingHorizontal: 10,
               backgroundColor: 'white',
               borderRadius: 32,
               height: 52,
@@ -375,7 +459,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
             onPress={() => open({ page: 'free' })}
           >
             <View style={{ ...row, marginLeft: 9 }}>
-              {freePals.slice(0, w < 360 ? 1 : 3).map((p) => (
+              {freePals.slice(0, w < 420 ? 1 : 2).map((p) => (
                 <View key={p.id} style={{ marginLeft: -9 }}>
                   <Face p={p} size={30} />
                 </View>
@@ -393,13 +477,13 @@ export function Campus({ meters = 0 }: { meters?: number }) {
             backgroundColor: ink,
             borderRadius: 32,
             gap: 8,
-            paddingHorizontal: 15,
+            paddingHorizontal: 12,
             minHeight: 52,
             boxShadow: '0 4px 14px #10182d26',
           }}
           onPress={() => open({ page: 'walk' })}
         >
-          <Footprints color={green} size={22} />
+          <Emblem name="walk" size={24} />
           <T color="white" bold={2} size={14}>
             {s.walking ? distance(meters) : 'Walk'}
           </T>
@@ -459,7 +543,7 @@ export function FreeNow({ notice }: { notice: string }) {
         <T color={muted}>Everyone’s busy right now. Try sending an invitation from Chats.</T>
       )}
       {sorted.map((p) => {
-        const Icon = icons[p.activity]!,
+        const icon = icons[p.activity]!,
           overlap = Math.ceil(((available ? Math.min(me.until, p.until) : p.until) - time) / 60000)
         return (
           <Tap
@@ -477,7 +561,7 @@ export function FreeNow({ notice }: { notice: string }) {
                 {places[p.place]} · {overlap} min {available ? 'together' : 'left'}
               </T>
             </View>
-            <Icon color={ink} size={20} />
+            <Emblem name={icon} size={24} />
           </Tap>
         )
       })}
