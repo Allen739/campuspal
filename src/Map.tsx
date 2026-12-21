@@ -1,16 +1,7 @@
+import { Emblem } from './Emblem'
 import { useEffect, useState, useRef, useContext } from 'react'
 import { View, Image, Animated, PanResponder, Platform } from 'react-native'
-import {
-  Navigation,
-  Footprints,
-  Wind,
-  Paintbrush,
-  Moon,
-  Sun,
-  ZoomIn,
-  ZoomOut,
-  ArrowUpRight,
-} from 'lucide-react-native'
+import { Paintbrush, ZoomIn, ZoomOut, ArrowUpRight } from 'lucide-react-native'
 import {
   center,
   green,
@@ -160,6 +151,21 @@ export function Campus({ meters = 0 }: { meters?: number }) {
             />
           )}
         </Animated.View>
+        {!j.island && (
+          <Tap
+            label="Explore the boat route"
+            onPress={() => open({ page: 'atlas' })}
+            style={{
+              position: 'absolute',
+              width: 52,
+              height: 58,
+              left: w * (0.5 + 0.37 * zoom) - 26,
+              top: height * (0.5 - 0.146 * zoom) - 29,
+            }}
+          >
+            {null}
+          </Tap>
+        )}
         {!!j.island && (
           <>
             <Tap
@@ -193,7 +199,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
               <View
                 style={{ ...tool, width: 30, height: 30, alignSelf: 'flex-end', marginRight: -12 }}
               >
-                <Wind color={ink} size={16} />
+                <Emblem name="focus" size={21} />
               </View>
             </Tap>
           </>
@@ -206,7 +212,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
               [x, y] = pins[place]!
             const msg = unread.get(p.id)
             const left = w * (0.5 + (x - 0.5) * zoom)
-            const Icon = icons[p.activity]!
+            const icon = icons[p.activity]!
             const active = p.until > Date.now()
             const point =
               (Math.max(top + 90, Math.min(height - bottom - 249, height * y - 39 * k)) -
@@ -264,7 +270,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
                       maxWidth: 100,
                     }}
                   >
-                    {active && !self && <Icon color={ink} size={12} strokeWidth={2.5} />}
+                    {active && !self && <Emblem name={icon} size={16} />}
                     <T
                       style={{ flexShrink: 1 }}
                       lines={1}
@@ -360,10 +366,10 @@ export function Campus({ meters = 0 }: { meters?: number }) {
               theme(!night)
             }}
           >
-            {night ? <Sun color={ink} size={20} /> : <Moon color={ink} size={20} />}
+            <Emblem name={night ? 'sun' : 'moon'} size={26} />
           </Tap>
           <Tap label="Recenter map" style={tool} onPress={() => reset(1)}>
-            <Navigation color={ink} size={20} />
+            <Emblem name="locate" size={25} />
           </Tap>
         </View>
       </View>
@@ -401,7 +407,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
               boxShadow: '0 3px 10px #20312126',
             }}
           >
-            <Wind size={21} color={ink} />
+            <Emblem name="focus" size={24} />
             {j.started ? (
               <Countdown j={j} small />
             ) : (
@@ -477,7 +483,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
           }}
           onPress={() => open({ page: 'walk' })}
         >
-          <Footprints color={green} size={22} />
+          <Emblem name="walk" size={24} />
           <T color="white" bold={2} size={14}>
             {s.walking ? distance(meters) : 'Walk'}
           </T>
@@ -537,7 +543,7 @@ export function FreeNow({ notice }: { notice: string }) {
         <T color={muted}>Everyone’s busy right now. Try sending an invitation from Chats.</T>
       )}
       {sorted.map((p) => {
-        const Icon = icons[p.activity]!,
+        const icon = icons[p.activity]!,
           overlap = Math.ceil(((available ? Math.min(me.until, p.until) : p.until) - time) / 60000)
         return (
           <Tap
@@ -555,7 +561,7 @@ export function FreeNow({ notice }: { notice: string }) {
                 {places[p.place]} · {overlap} min {available ? 'together' : 'left'}
               </T>
             </View>
-            <Icon color={ink} size={20} />
+            <Emblem name={icon} size={24} />
           </Tap>
         )
       })}

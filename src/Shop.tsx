@@ -1,7 +1,8 @@
+import { Emblem } from './Emblem'
 import { useRef, useState } from 'react'
 import { View, Animated, PanResponder, Platform } from 'react-native'
 import { feedback, Float } from './Motion'
-import { Store, Check, Gift } from 'lucide-react-native'
+import { Check } from 'lucide-react-native'
 import Svg, { Rect, Path, Circle } from 'react-native-svg'
 import { Title } from './Leaderboard'
 import {
@@ -115,7 +116,7 @@ export function Shop() {
         title="Shop"
         caption={km(s.balance) + ' to spend'}
         label="Wardrobe"
-        icon={<Store color={ink} size={23} />}
+        icon={<Emblem name="wardrobe" size={26} />}
         onPress={() => open({ page: 'wardrobe' })}
       />
       <View style={{ ...center, flex: 1 }}>
@@ -203,7 +204,7 @@ export function Shop() {
               onPress={() => open({ page: 'gift', id: tryOn })}
               style={{ ...center, width: 48, height: 48, borderRadius: 24, backgroundColor: green }}
             >
-              <Gift size={23} color={ink} />
+              <Emblem name="gift" size={26} />
             </Tap>
           </>
         )}

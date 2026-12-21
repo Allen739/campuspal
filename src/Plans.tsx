@@ -1,15 +1,7 @@
+import { Emblem } from './Emblem'
 import { useState } from 'react'
 import { View, Linking, ScrollView, Platform } from 'react-native'
-import {
-  Coffee,
-  Footprints,
-  BookOpen,
-  Utensils,
-  MapPinned,
-  Navigation,
-  Check,
-  MapPin,
-} from 'lucide-react-native'
+import { MapPinned, Navigation, Check, MapPin } from 'lucide-react-native'
 import * as Location from 'expo-location'
 import { activities, places, type Person, type Pin, type Message } from './model'
 import {
@@ -28,12 +20,12 @@ import {
   useSize,
 } from './ui'
 
-export const icons = [Footprints, Utensils, BookOpen, Coffee]
+export const icons = ['walk', 'lunch', 'study', 'coffee'] as const
 export function Intent({ id, set }: { id: number; set: (n: number) => void }) {
   return (
     <View style={{ ...row, gap: 6 }}>
       {activities.map((title, i) => {
-        const Icon = icons[i]!
+        const icon = icons[i]!
         return (
           <Tap
             key={title}
@@ -47,7 +39,7 @@ export function Intent({ id, set }: { id: number; set: (n: number) => void }) {
               backgroundColor: i === id ? ink : pale,
             }}
           >
-            <Icon size={20} color={i === id ? green : ink} />
+            <Emblem name={icon} size={23} />
             <T size={13} bold={1} color={i === id ? 'white' : ink}>
               {title}
             </T>
@@ -141,7 +133,7 @@ export function PlanCard({ m, p }: { m: Message; p: Person }) {
   const mine = me.id === m.src,
     accepted = !!m.accepted,
     expired = !!m.closed || Date.now() >= m.expires
-  const Icon = icons[m.activity]!
+  const icon = icons[m.activity]!
   async function directions() {
     if (!m.pin) return
     const position = m.pin.latitude + ',' + m.pin.longitude
@@ -164,7 +156,7 @@ export function PlanCard({ m, p }: { m: Message; p: Person }) {
       }}
     >
       <View style={{ ...row, gap: 7 }}>
-        <Icon size={18} color={ink} />
+        <Emblem name={icon} size={22} />
         <T bold={2} size={14}>
           {activities[m.activity]} · {m.body}
         </T>

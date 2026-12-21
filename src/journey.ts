@@ -3,62 +3,70 @@ export const routes = [
   {
     name: 'Campus Green',
     at: 0,
-    story: 'A tiny boat is waiting at the lake. Give it a spark to reach the first island.',
+    story:
+      'A boat waits on the campus lake. Take a 15-second breather or walk 100 m to set sail with your circle.',
   },
   {
     name: 'Baobab Bay',
     at: 1,
     story:
-      'The old baobabs are full of sleeping birds. Light the harbour so they can find their way home.',
+      'The lighthouse keeper left you the keys. Paint your cottage while the boat rocks by the pier.',
   },
   {
     name: 'Koi Garden',
     biome: 8,
     at: 3,
     story:
-      'A red bridge links the temple to a quiet pond. Sit with the koi for a moment as the cherry blossoms fall.',
+      'Two koi circle the bridge. Take a quiet minute at the pagoda while the cherry blossoms fall.',
   },
   {
     name: 'Willow Woods',
     at: 8,
     biome: 2,
-    story: 'A little mill turns under the willows. The baker needs a breeze for the morning bread.',
+    story:
+      'The mill is open for breakfast. Meet your pals by the willows before the last train leaves.',
   },
   {
     name: 'Neon Crossing',
     biome: 9,
     at: 14,
-    story: 'The last train glides past the lanterns. Switch to night to see the streets glow.',
+    story:
+      'Catch the train as it slips past the tower. Switch to night to see the shopfronts glow.',
   },
   {
     name: 'Coral Cove',
     biome: 3,
     at: 24,
-    story: 'A reef of pink shells hides a pearl. Follow the bubbles to the diving tower.',
+    story:
+      'A flower taller than your cottage rises above the reef. Follow the sandy trail to its petals.',
   },
   {
     name: 'Amber Valley',
     biome: 4,
     at: 50,
-    story: 'The orchards are ripe. Bring the windmill to life for the harvest feast.',
+    story:
+      'The orchard is heavy with fruit. Take the long way past the mill before the snow rolls in.',
   },
   {
     name: 'Snowbell Peak',
     biome: 5,
     at: 90,
-    story: 'The snow has muffled every sound. Wake the bells on the hill.',
+    story:
+      'The pines are wearing snow caps. Through the trees, you can just see the next island above the clouds.',
   },
   {
     name: 'Cloudhaven',
     biome: 6,
     at: 150,
-    story: 'A sky sailor has lost the wind. Help the balloons drift above the clouds.',
+    story:
+      'The balloon is ready to lift off. Look down for a violet shore and a single giant flower.',
   },
   {
     name: 'Moonflower Isle',
     biome: 7,
     at: 240,
-    story: 'A flower opens once in a blue moon. Its seeds point to islands beyond the chart.',
+    story:
+      'A moonflower marks the edge of the chart. Every 60 sparks takes your circle to another island.',
   },
 ]
 const last = routes.length - 1
@@ -78,7 +86,15 @@ export function destination(index: number) {
     ['', 'Mango', 'Fern', 'Pearl', 'Honey', 'Frost', 'Nimbus', 'Star', 'Sakura', 'Metro'][biome] +
     ' Isle ' +
     n
-  return { name, biome, at: routes[last]!.at + n * interval, story: routes[template]!.story }
+  return {
+    name,
+    biome,
+    at: routes[last]!.at + n * interval,
+    story:
+      'Your circle reached island ' +
+      n +
+      ' beyond the chart. Keep walking or focusing together to discover the next shore.',
+  }
 }
 export function voyage(sparks: number) {
   const level = frontier(sparks)

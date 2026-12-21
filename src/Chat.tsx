@@ -1,3 +1,4 @@
+import { Emblem } from './Emblem'
 import { useEffect, useRef, useState } from 'react'
 import {
   View,
@@ -8,16 +9,7 @@ import {
   Keyboard,
   ActivityIndicator,
 } from 'react-native'
-import {
-  ArrowUp,
-  MapPin,
-  Paperclip,
-  UserRoundPlus,
-  Heart,
-  Reply,
-  X,
-  Search,
-} from 'lucide-react-native'
+import { MapPin, Paperclip, UserRoundPlus, Heart, Reply, X, Search } from 'lucide-react-native'
 import * as Picker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { products, activities, awards, places, type Message, type Person } from './model'
@@ -523,7 +515,7 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
                 borderRadius: 22,
               }}
             >
-              <ArrowUp color="white" />
+              <Emblem name="send" size={26} />
             </Tap>
           ) : (
             <>

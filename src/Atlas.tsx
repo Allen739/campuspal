@@ -1,27 +1,8 @@
 import { Island } from './Island'
 import { useState, useEffect, useRef, useContext } from 'react'
 import { View, Animated, Easing } from 'react-native'
-import {
-  Sparkles,
-  LockKeyhole,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Footprints,
-  Wind,
-  Compass,
-  House,
-  Trees,
-  Flower2,
-  Snowflake,
-  Cloud,
-  MoonStar,
-  TrainFront,
-  Waves,
-  Sailboat,
-  Sun,
-  School,
-} from 'lucide-react-native'
+import { LockKeyhole, Check, ChevronLeft, ChevronRight, House } from 'lucide-react-native'
+import { Emblem, worldIcons } from './Emblem'
 import { destination, voyage, roofs, sessions, type Journey } from './journey'
 import {
   useApp,
@@ -160,15 +141,15 @@ export function Focus({ notice }: { notice: string }) {
           <Countdown j={j} />
         ) : (
           <T bold={3} size={24}>
-            {j.focus || j.meters >= 100 ? 'Grow your world' : 'Your first spark'}
+            {j.focus || j.meters >= 100 ? 'Time for yourself' : 'Your first spark'}
           </T>
         )}
         <T size={14} style={{ textAlign: 'center', lineHeight: 21 }}>
           {j.started
             ? ready
               ? 'Collect your sparks to move your circle forward.'
-              : 'Breathe with your pal. You can close the app and come back to collect.'
-            : 'Focus for a while to earn sparks for everyone in ' + s.circle + '. No GPS needed.'}
+              : 'Take a breath. Your timer keeps going if you leave the app.'
+            : 'Each focus session earns sparks for everyone in ' + s.circle + '. No GPS needed.'}
         </T>
       </View>
       {s.walking ? (
@@ -196,7 +177,12 @@ export function Focus({ notice }: { notice: string }) {
                 <T bold={2} size={15}>
                   {o.seconds === 15 ? '15 sec' : o.seconds / 60 + ' min'}
                 </T>
-                <T size={12}>+{o.reward} ✦</T>
+                <View style={{ ...row, gap: 1 }}>
+                  <T size={12} bold={2}>
+                    +{o.reward}
+                  </T>
+                  <Emblem size={16} name="bolt" />
+                </View>
               </Tap>
             ))}
           </View>
@@ -260,62 +246,76 @@ export function Preview({ index, notice }: { index: number; notice: string }) {
     </Sheet>
   )
 }
-// All twelve sparks share one short, non-interactive animation.
-function SparkBurst() {
-  const reduce = useContext(Reduced)
-  const v = useRef(new Animated.Value(0)).current
+// A paper plane delivers the postcard. One timeline carries the plane and its paper trail.
+function PostcardFlight() {
+  const reduce = useContext(Reduced),
+    clock = useRef(new Animated.Value(0)).current
+  const { w } = useSize()
   useEffect(() => {
     if (reduce) return
-    const burst = Animated.timing(v, {
+    clock.setValue(0)
+    const flight = Animated.timing(clock, {
       toValue: 1,
-      duration: 1120,
-      delay: 180,
-      easing: Easing.out(Easing.quad),
+      duration: 1520,
+      delay: 160,
+      easing: Easing.inOut(Easing.sin),
       useNativeDriver: native,
       isInteraction: false,
     })
-    burst.start()
-    return () => burst.stop()
-  }, [reduce, v])
+    flight.start()
+    return () => flight.stop()
+  }, [reduce, clock])
   if (reduce) return null
+  const range = [0, 0.24, 0.56, 0.8, 1]
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '40%' }}>
-      {Array.from({ length: 12 }, (_, i) => {
-        const angle = (i * Math.PI) / 6
-        const radius = i % 2 ? 103 : 145
+    <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '33%' }}>
+      {Array.from({ length: 8 }, (_, i) => {
+        const t = clock.interpolate({
+          inputRange: [i * 0.027, 0.8 + i * 0.027],
+          outputRange: [0, 1],
+          extrapolate: 'clamp',
+        })
         return (
           <Animated.View
             key={i}
             style={{
               position: 'absolute',
-              opacity: v.interpolate({ inputRange: [0, 0.2, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+              opacity: t.interpolate({ inputRange: [0, 0.13, 0.82, 1], outputRange: [0, 1, 1, 0] }),
               transform: [
-                { translateX: Animated.multiply(v, Math.sin(angle) * radius) },
                 {
-                  translateY: v.interpolate({
-                    inputRange: [0, 0.72, 1],
-                    outputRange: [
-                      0,
-                      Math.cos(angle) * radius * 0.65 - 32,
-                      Math.cos(angle) * radius * 0.8,
-                    ],
+                  translateX: t.interpolate({
+                    inputRange: range,
+                    outputRange: [-0.46 * w, -0.29 * w, -24, 0.18 * w, 0.43 * w],
                   }),
                 },
                 {
-                  rotate: v.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ['0deg', i % 2 ? '150deg' : '-150deg'],
+                  translateY: t.interpolate({
+                    inputRange: range,
+                    outputRange: [38, -22, 12, -16, -98],
                   }),
                 },
-                { scale: v.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, 1.3, 0.25] }) },
+                {
+                  rotate: t.interpolate({
+                    inputRange: range,
+                    outputRange: ['-16deg', '42deg', '22deg', '-8deg', '-35deg'],
+                  }),
+                },
               ],
             }}
           >
-            <Sparkles
-              color={['#ffbd19', '#ff6883', '#48a7ef', '#fff'][i % 4]}
-              fill="#ffdf45"
-              size={i % 2 ? 18 : 24}
-            />
+            {i ? (
+              <View
+                style={{
+                  marginTop: 21,
+                  width: 10 - i * 0.6,
+                  height: 5,
+                  borderRadius: 4,
+                  backgroundColor: i % 2 ? '#f56539' : 'white',
+                }}
+              />
+            ) : (
+              <Emblem name="send" size={48} />
+            )}
           </Animated.View>
         )
       })}
@@ -342,7 +342,7 @@ export function Reward({ notice, earned }: { notice: string; earned: number }) {
             </Float>
           </Pop>
         )}
-        <SparkBurst />
+        <PostcardFlight />
         <T size={27} bold={3}>
           {unlocked ? here.name : '+' + spark(earned)}
         </T>
@@ -418,7 +418,7 @@ export function Atlas({ notice, start }: { notice: string; start?: number }) {
         </T>
         <View style={{ ...row, gap: 8 }}>
           <Button style={{ flex: 1 }} onPress={() => open({ page: 'focus' })}>
-            <Wind color={green} size={17} />
+            <Emblem name="focus" size={22} />
             <T color="white" bold={2}>
               Focus
             </T>
@@ -428,7 +428,7 @@ export function Atlas({ notice, start }: { notice: string; start?: number }) {
             style={{ flex: 1, backgroundColor: 'white' }}
             onPress={() => open({ page: 'walk' })}
           >
-            <Footprints color={ink} size={18} />
+            <Emblem name="walk" size={23} />
             <T bold={2}>Walk</T>
           </Button>
         </View>
@@ -462,18 +462,6 @@ export function Atlas({ notice, start }: { notice: string; start?: number }) {
       {choices.map((i) => {
         const world = destination(i),
           locked = i > level
-        const Symbol = [
-          School,
-          Sailboat,
-          Trees,
-          Waves,
-          Sun,
-          Snowflake,
-          Cloud,
-          MoonStar,
-          Flower2,
-          TrainFront,
-        ][world.biome]!
         const Icon = locked ? LockKeyhole : i === j.island ? Check : ChevronRight
         return (
           <Tap
@@ -509,7 +497,7 @@ export function Atlas({ notice, start }: { notice: string; start?: number }) {
                 ][world.biome],
               }}
             >
-              <Symbol color={ink} size={26} strokeWidth={2.2} />
+              <Emblem name={worldIcons[world.biome]!} size={34} />
             </View>
             <View style={{ flex: 1 }}>
               <T bold={2} size={16}>
@@ -635,11 +623,7 @@ export function AtlasButton() {
       }}
     >
       <View style={{ ...center, backgroundColor: green, width: 38, height: 38, borderRadius: 23 }}>
-        {v.level > j.island ? (
-          <Sparkles color={ink} size={21} />
-        ) : (
-          <Compass color={ink} size={22} />
-        )}
+        <Emblem name={v.level > j.island ? 'newIsland' : 'atlas'} size={29} />
       </View>
       <View style={{ flexShrink: 1 }}>
         <T bold={3} size={15} lines={1}>

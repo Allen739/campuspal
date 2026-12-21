@@ -76,7 +76,7 @@ async function account(page, join = false) {
   }
   await daylight(p)
   await capture(p, 'first')
-  await click('Explore worlds')
+  await click('Explore the boat route')
   await see('Your atlas')
   await capture(p, 'atlas')
   await click('Preview Neon Crossing')

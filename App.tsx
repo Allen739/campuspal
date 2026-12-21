@@ -8,7 +8,7 @@ import { Inter_400Regular as Body } from '@expo-google-fonts/inter/400Regular'
 import { Inter_500Medium as Medium } from '@expo-google-fonts/inter/500Medium'
 import { Inter_600SemiBold as Strong } from '@expo-google-fonts/inter/600SemiBold'
 import { Nunito_800ExtraBold as Round } from '@expo-google-fonts/nunito/800ExtraBold'
-import { MapPin, ChartNoAxesColumn, MessagesSquare, Store } from 'lucide-react-native'
+import { Emblem, tabIcons } from './src/Emblem'
 import { Paused, Reduced, useMotionPreference, feedback } from './src/Motion'
 import { post, readToken, saveToken } from './src/api'
 import {
@@ -80,7 +80,7 @@ function Tabs({ tab }: { tab: number }) {
           transform: [{ translateX: Animated.multiply(x, unit) }],
         }}
       />
-      {[MapPin, ChartNoAxesColumn, MessagesSquare, Store].map((Icon, i) => {
+      {tabIcons.map((icon, i) => {
         const color = tab === i ? ink : '#71717a',
           name = ['Map', 'Leaderboard', 'Chats', 'Shop'][i]!
         return (
@@ -88,14 +88,30 @@ function Tabs({ tab }: { tab: number }) {
             key={name}
             label={name}
             onPress={() => go(i)}
-            style={{ ...center, gap: 4, height: 56, width: unit }}
+            style={{ ...center, gap: 2, height: 56, width: unit }}
           >
-            <Icon
-              color={color}
-              size={20}
-              strokeWidth={i === 1 ? 4 : 2.7}
-              fill={i === 2 ? color : 'none'}
-            />
+            <Animated.View
+              style={{
+                transform: [
+                  {
+                    translateY: x.interpolate({
+                      inputRange: [i - 0.7, i, i + 0.7],
+                      outputRange: [0, -2, 0],
+                      extrapolate: 'clamp',
+                    }),
+                  },
+                  {
+                    scale: x.interpolate({
+                      inputRange: [i - 0.7, i, i + 0.7],
+                      outputRange: [1, 1.16, 1],
+                      extrapolate: 'clamp',
+                    }),
+                  },
+                ],
+              }}
+            >
+              <Emblem name={icon} size={25} />
+            </Animated.View>
             <T bold={1} size={w < 365 ? 10 : 12} color={color}>
               {name}
             </T>
@@ -104,8 +120,8 @@ function Tabs({ tab }: { tab: number }) {
                 style={{
                   ...center,
                   position: 'absolute',
-                  top: 5,
-                  right: unit * 0.23,
+                  top: 1,
+                  right: unit * 0.18,
                   minWidth: 19,
                   height: 19,
                   borderRadius: 15,
