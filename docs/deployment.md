@@ -1,0 +1,52 @@
+# Hosting and native builds
+
+[CampusPal](../README.md) · [Local development](local-development.md)
+
+The simplest setup runs **one Node 24 process** serving the API and the exported web app on the same origin. Mobile clients point to this origin. SQLite needs persistent local storage. Circle update listeners and rate limits live in process memory, so additional replicas would require shared coordination.
+
+## Start the service
+
+From a checkout with Node 24 and npm, run `npm ci` then `npm run web`. The command builds the web client into `dist/` and serves it on port 8787. On later starts, `npm run server` serves the existing export. Set `PORT` before launching to change the standalone server port.
+
+For Docker, run the following from the repository root.
+
+```sh
+docker build -t campuspal .
+docker run -d --name campuspal --restart unless-stopped -p 127.0.0.1:8787:8787 -v campuspal-data:/app/data campuspal
+curl -fsS http://127.0.0.1:8787/health
+```
+
+The health endpoint checks SQLite and returns `{"ok":true}`. The container runs as the Node user. Ensure any bind mount is writable by that user. Keep the data volume when replacing a container.
+
+## Configure the public origin
+
+- Put the service behind HTTPS and keep the database directory outside the served `dist/` directory. Use one origin for the web client and `/api/`.
+- Forward the Authorization header, allow POST bodies up to the application limit of 1,500,000 bytes and disable caching for API traffic. Avoid logging request bodies or tokens.
+- Allow the server to hold a `POST /api/changes` request for ten seconds. The client cancels after fifteen seconds. A proxy read timeout above fifteen seconds leaves room for normal delays.
+- Sign-up and login limits use the immediate peer IP. A reverse proxy can make clients share one quota. Review throttling before opening registration to larger groups.
+- Back up `data/campus.sqlite` using SQLite-aware backups, or stop the service and copy the entire data directory. Rehearse restoring a backup in isolation. Startup applies additive schema changes. Take a backup before upgrades and pair a rollback with a compatible database.
+
+## Data lifecycle
+
+| Data | Behaviour |
+| --- | --- |
+| Session | Native tokens use SecureStore. Browser tokens use local storage. Server sessions expire after 30 days. Sign-out revokes the current token. |
+| Availability | A chosen spot and activity are visible to the circle until the window ends or the user stops sharing. |
+| Invitations | A recipient has two hours to accept. Acceptance opens a two-hour window to start together. A precise pin is optional. The server clears ended or expired pins on the next state snapshot. Notes remain in chat. |
+| Walks | Recorded distance and pause state are checkpointed locally. The trail is held in memory. Completed walks store summaries including elapsed active time, local date and optional walking partner. |
+| Messages | The client receives up to 100 recent messages per conversation and retrieves photos separately. The limit controls the response size, not retention. |
+| Account deletion | Deleting an account removes its conversations for both participants, its walks, sessions and owned items. Other members keep their own histories. Backups need a separate retention policy. |
+
+## Native builds
+
+1. Verify the HTTPS origin and health response from a phone outside the development network.
+2. Set `EXPO_PUBLIC_API_URL` in the **native build environment** to the server origin, for example `https://campus.example.org`. Omit `/api`. The value is bundled into the client and must be public.
+3. Review the bundle identifiers, permissions and icon in [app.json](../app.json). Connect the project to the intended Expo account and configure signing credentials.
+4. For a signed Android preview APK, use the `preview` profile in [eas.json](../eas.json) with `npx eas-cli build -p android --profile preview`. Cloud builds use the configured Expo account. Use the production profile when preparing store builds.
+
+## Release checks
+
+- Run `npm run verify` from a clean installation. Test the deployed API, backups and restart recovery.
+- On a physical Android phone and iPhone, test denied location access, a short outdoor walk, weak GPS, pause and resume, backgrounding, and recovery after connection loss.
+- Use two accounts to check invitation expiry, optional directions, private photo delivery, gifts, sign-out and deletion. Test large text and reduced motion.
+- Resolve artwork rights, moderation and abuse reporting, account recovery, privacy disclosures and retention before broader distribution. The current design assumes a small group of trusted invitees.
