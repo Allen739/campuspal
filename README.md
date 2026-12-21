@@ -5,62 +5,114 @@
 <h1 align="center">CampusPal</h1>
 
 <p align="center">
-  <strong>Find a friend between classes. Turn a free half hour into a walk.</strong>
+  <strong>Walk to class. Focus between lectures. Take your friends somewhere new.</strong>
 </p>
 
 <p align="center">
-  React Native · Expo SDK 58 · TypeScript · Node.js 24 · SQLite
+  React Native · Expo SDK 58 · TypeScript · Node.js 24 · SQLite · PostgreSQL
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="#the-atlas">Worlds</a> ·
   <a href="docs/local-development.md">Local development</a> ·
   <a href="docs/deployment.md">Deployment</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/map.png" width="30%" alt="Daytime campus with friends at the café and library">
-  <img src="docs/screenshots/leaderboard.png" width="30%" alt="Weekly walking leaderboard and collectible badges">
-  <img src="docs/screenshots/shop.png" width="30%" alt="Accessory stall with a live avatar preview">
+  <img src="docs/screenshots/map.png" width="30%" alt="A group of friends catching up on Campus Green">
+  <img src="docs/screenshots/garden.png" width="30%" alt="Koi Garden with its cherry trees, arched bridge and pagoda">
+  <img src="docs/screenshots/city.png" width="30%" alt="Neon Crossing at night with a train and friends at different spots">
 </p>
 
-CampusPal is a private social app for small groups of students. Share a break, agree on a meeting place and record a walk together. Every kilometre earns a kilometre to spend in the shop. Your place on the leaderboard depends on what you walked, so you can give a friend a gift without losing your rank.
+A little boat is waiting on the lake at **Campus Green**. One spark takes your circle to **Baobab Bay**. You can earn it in 15 seconds. Later, a friend walks to class and another settles down to study. By the time you come back, the circle might have opened **Koi Garden**.
+
+CampusPal gives a private group of up to 32 people a shared illustrated world. You can start on your own. Discoveries belong to everyone and each person chooses where to visit. You can spend kilometres on glasses, send gifts and take days off without losing a single island.
 
 ## Quick start
 
-Use **Node.js 24 LTS** and npm. Run these commands from the repository root.
+Use **Node.js 24** and npm. From the repository root, run the following commands.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the QR code in an Expo SDK 58 compatible client on the same trusted Wi-Fi. This starts Metro on port 8081 and the API on 8787. SQLite initializes automatically. No cloud account or API key is needed for local development.
+Open the QR code in an Expo SDK 58 compatible client on the same trusted Wi-Fi. This starts Metro on port 8081 and the local API on 8787. SQLite initializes automatically.
 
-**Prefer a browser?** Run `npm run dev:web` instead and open [localhost:8081](http://localhost:8081). Try two accounts in a normal window and a private window. The [local development guide](docs/local-development.md) covers installation, phone and emulator networking, test data, troubleshooting and screenshots.
+For a browser, run `npm run dev:web` and open [localhost:8081](http://localhost:8081). Use a private window for a second account. See [local development](docs/local-development.md) for phone networking, emulators and troubleshooting.
 
-## A break between classes
-
-1. **Find your circle.** Create a circle, tap **You** and share its private code. A friend can choose **Join with a code**. Each circle supports up to 32 people.
-2. **Find time together.** Choose a spot, a 15–120 minute window and an activity. Friends can see how much time overlaps for walking, lunch, coffee or studying. The illustrated campus switches between day and night.
-3. **Make a plan.** Use a private chat to send an invitation, a landmark or an optional location pin. Confirm, decline or end the plan. Chats support photos, replies, hearts, read receipts and typing indicators.
-4. **Walk together.** After accepting, each person starts their own recorder. Keep the app visible. Check pace, pause and resume, then finish after at least 10 m. Solo walks count too.
-5. **See your progress.** Compare the last 7, 30 or 365 days. Tap the chart for a personal goal, daily distances, streak and shareable recap.
-6. **Make the avatar yours.** Collect nine badges, wear one or send it in a chat. Tap or drag accessories onto your avatar. Preview a gift on a friend before spending your distance.
+## The first crossing
 
 <p align="center">
-  <img src="docs/screenshots/night.png" width="30%" alt="Night map with illuminated paths and a confirmed meetup">
-  <img src="docs/screenshots/badges.png" width="30%" alt="First steps badge earned on a shared walk">
-  <img src="docs/screenshots/gift.png" width="30%" alt="Bow tie previews and remaining balance before sending a gift">
+  <img src="docs/screenshots/focus.png" width="30%" alt="Choose a quick breather or a longer focus timer">
+  <img src="docs/screenshots/reward.png" width="30%" alt="An unlock postcard with the new island and a button to visit it">
+  <img src="docs/screenshots/bay.png" width="30%" alt="The harbour, cottage and lighthouse of Baobab Bay">
 </p>
 
+1. **Create a circle** and choose your character. A friend can join with the code in your profile.
+2. Tap **Focus** and start the 15-second breather. Follow your pal as the rings expand and settle. Collect the spark and tap **Visit Baobab Bay**.
+3. Tap the **paintbrush** to choose a cottage colour. Drag to explore, zoom in or switch to night. Tap the **wind** icon to start another focus session.
+4. Open the **world name** on the map. Tap a locked destination for a preview. Two more sparks open Koi Garden, so a five-minute focus session or 200 m of walking will take you there.
+
+Focus works without GPS. Once a timer starts, you can put your phone away and return later to collect. The server checks the deadline and accepts one claim. Ending early discards that session. A walk and a focus timer cannot run together on the same account.
+
+## The atlas
+
 <p align="center">
-  <a href="docs/screenshots/welcome.png">Welcome screen</a> ·
+  <img src="docs/screenshots/atlas.png" width="30%" alt="World atlas showing progress and previews">
+  <img src="docs/screenshots/night.png" width="30%" alt="Campus at night with lights and available friends">
+  <img src="docs/screenshots/beyond.png" width="30%" alt="A numbered island beyond the named worlds">
+</p>
+
+| Your circle reaches | Destination | Look for |
+| ---: | --- | --- |
+| 0 | Campus Green | Familiar meeting spots and the little boat |
+| 1 | Baobab Bay | A lighthouse between the baobabs |
+| 3 | Koi Garden | Cherry blossoms, a temple and swimming koi |
+| 8 | Willow Woods | A mill among green canopies |
+| 14 | Neon Crossing | A rail line, lanterns and illuminated windows |
+| 24 | Coral Cove | A pink shoreline and a giant flower |
+| 50 | Amber Valley | Orchard trees and an autumn windmill |
+| 90 | Snowbell Peak | Snow-covered evergreens |
+| 150 | Cloudhaven | A striped balloon above the clouds |
+| 240 | Moonflower Isle | A flower on a violet shore |
+| 300 and every 60 sparks after | Numbered islands | Variations on the nine landscapes beyond campus |
+
+**How sparks add up** · Every 100 m recorded by a member adds one spark. Leftover metres carry over to their next walk. The one-time breather gives one spark. Focus sessions of 5, 15 and 25 minutes give 2, 6 and 10 sparks. No streak is required.
+
+As the circle approaches each crossing, details appear in the newest world, from flowers and bunting to floating lanterns. Earlier destinations stay open. After Moonflower Isle, a stable number picks a landscape and varies details such as the coastline, tree positions or skyline. There is no final level. These later worlds reuse the illustrated settings.
+
+## A real break with friends
+
+<p align="center">
+  <img src="docs/screenshots/leaderboard.png" width="30%" alt="Weekly distance rankings and character podiums">
+  <img src="docs/screenshots/badges.png" width="30%" alt="A collectible walking badge">
+  <img src="docs/screenshots/shop.png" width="30%" alt="Try on accessories in the shop">
+</p>
+
+- **Meet up.** Tap your availability pill to choose a spot, an activity and a time window. A pin represents a chosen campus spot in every world. The illustration is a social map. For directions, add a landmark or share an optional precise pin privately in a walk invitation.
+- **Walk together.** Accept an invitation in Chats and start recording on each phone. Keep CampusPal open for foreground GPS. Each member earns their own distance. A 1 km walk gives 10 sparks to the circle and 1 km to spend in the shop.
+- **Make your pal yours.** Wear a badge, try an accessory or send a friend a gift. The leaderboard uses distance walked, so shopping never reduces your rank.
+
+<p align="center">
+  <a href="docs/screenshots/welcome.png">Welcome</a> ·
+  <a href="docs/screenshots/gift.png">Gifting</a> ·
   <a href="docs/screenshots/week.png">Weekly recap</a>
 </p>
 
-The screenshots come from the running web client at phone dimensions. The test suite creates its own accounts and simulates movement. A fresh installation starts empty.
+## How it works
+
+| Area | Implementation |
+| --- | --- |
+| Progression | [Journey rules](src/journey.ts) calculate thresholds and destinations from the total in constant space. [World storage](server/worlds.sql) imports existing walks once. |
+| Worlds | [Island](src/Island.tsx) and [Districts](src/Districts.tsx) draw the scenery in SVG. [Map](src/Map.tsx) layers the avatars, camera and controls. [Atlas](src/Atlas.tsx) handles previews, travel, paint and timers. |
+| Motion | [Motion](src/Motion.tsx) shares a clock across map markers. Static scenery is memoized. Ambient loops pause behind sheets and in the background. System reduced motion keeps controls and destinations usable. |
+| Activity | [Walk](src/Walk.tsx) manages local tracking. [Shared rules](src/model.ts) filter location samples and calculate the weekly recap. |
+| Sync | [App](App.tsx) listens for circle updates in the foreground. [API](server/index.mjs) checks membership, awards sparks and saves totals transactionally. [Storage](server/storage.mjs) supports local SQLite and hosted PostgreSQL. |
+
+The atlas renders five rows at a time. The app constructs the current landscape and, when requested, a preview. The database keeps a circle total and one explorer row per member. Unlocking another island requires no new map download or stored island history.
 
 ## Run the checks
 
@@ -69,25 +121,16 @@ npx playwright install chromium
 npm run verify
 ```
 
-This checks formatting and types, runs the Node test suite, exports Android, iOS and web bundles, then exercises the browser client against an isolated API. The [test guide](docs/local-development.md#4-run-checks) lists smaller commands for individual changes. Native bundle export checks compilation. Physical-device testing and signing are separate [release steps](docs/deployment.md#release-checks).
+Verification checks formatting and types, runs Node tests including SQLite migration and embedded PostgreSQL, exports Android, iOS and web, and exercises the browser app against an isolated API. The screenshots here come from that flow with test accounts and simulated GPS. A fresh installation starts empty.
 
-## Inside the repository
-
-| Path | Responsibility |
-| --- | --- |
-| [App.tsx](App.tsx) | Session lifecycle, navigation, foreground synchronization and recovery |
-| [src/](src/) | Mobile screens, reusable controls, motion, location handling and API client |
-| [src/model.ts](src/model.ts) | Shared product rules, types, movement filtering and weekly totals |
-| [server/](server/) | HTTP endpoints, SQLite migrations, access checks and local startup |
-| [tests/](tests/) | Domain, persistence, privacy and multi-session browser tests |
-| [docs/](docs/) | Development, deployment and screenshots |
+For a motion sample and screenshots in a POSIX shell, run `MEASURE_MOTION=1 CAPTURE_DIR=screenshots npm run test:ui`. The optional sample counts animation frame callbacks over three seconds in Koi Garden. Use release builds on physical phones to assess device frame pacing, battery use, haptics and GPS.
 
 ## Privacy and release status
 
-- Map avatars represent **named spots** chosen by members. Sharing a precise pin is a separate action inside a private invitation. The walking trail stays in memory on the recording device.
-- The API stores messages and photos in SQLite. Chat access is restricted to participants. Messages do not have end-to-end encryption.
-- Availability and chat updates run while the app is open. Walking uses foreground GPS. The service trusts client distance within speed and time limits and does not verify physical proximity.
-- This repository runs locally and includes a [Dockerfile](Dockerfile) and [EAS profiles](eas.json). A hosted service, signed builds, push notifications, institutional verification and password recovery are outside the current release.
+- Circle members see shared discoveries. An active focus timer and the selected home colour belong to the account. Deletion removes personal progress. The circle keeps the aggregate sparks until its last member leaves.
+- The route stays in memory on the recording phone. The server stores completed walk summaries. Distance checks use elapsed time and speed limits. They cannot verify physical proximity or concentration.
+- Messages and photos are available to participants. Chat does not provide end-to-end encryption. Optional invitation coordinates expire with the meetup.
+- This repository includes a [Dockerfile](Dockerfile) and [EAS profiles](eas.json). Review the [deployment and release checks](docs/deployment.md) before distribution. Push notifications, institutional verification and password recovery are outside this build.
 
 ## Design credit
 

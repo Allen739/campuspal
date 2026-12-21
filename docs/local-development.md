@@ -73,6 +73,12 @@ For separate terminals, run `npm run server` in one and `npm start` in another f
 5. Start a walk on one device. Move at walking pace for at least 10 metres, pause, resume and finish. Open **Leaderboard** and tap the chart icon. Check the distance and change the goal.
 6. Restart the API and sign back in. Confirm the same history and messages are present. End availability to hide the map marker.
 
+### Check the worlds
+
+In a new circle, open the world name on the map and preview Neon Crossing. Return to the map, choose **Focus** and start a 15-second breather. Close the sheet, reload, then collect one spark. Visit Baobab Bay, tap the paintbrush and change the cottage colour. Confirm a second member can visit the bay independently. A five-minute timer or 200 more metres opens Koi Garden.
+
+Use `MEASURE_MOTION=1 npm run test:ui` for an optional three-second sample in the garden. The standard browser flow uses reduced motion. The sample temporarily enables motion and verifies that transforms change. Compare frame intervals on the same hardware under similar loads.
+
 The automated interface test covers longer distances and shop purchases with simulated GPS and a controlled clock. Regular development starts with zero balances and no generated friends.
 
 ## 4. Run checks
@@ -89,7 +95,7 @@ npm run verify
 | `npm run format:check` | Check source formatting without editing files |
 | `npm run format` | Apply the repository’s Prettier configuration |
 | `npm run typecheck` | Strict TypeScript checks |
-| `npm test` | Node tests with isolated SQLite databases |
+| `npm test` | Node tests with isolated SQLite and embedded PostgreSQL databases |
 | `npm run check` | Formatting, types, Node tests and all three platform exports |
 | `npm run test:ui` | Rebuild web and run the phone-sized Chromium flow |
 | `npm run verify` | Run the full check followed by the interface test using the same export |
