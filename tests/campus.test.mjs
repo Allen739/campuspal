@@ -77,7 +77,11 @@ test('Two friends walk, earn, spend and share privately across a server restart'
   const walk = { start, meters: 2350, to, offset: 0 }
   await A('finish', walk, 400)
   now += 1800000
-  const { state } = await A('finish', walk)
+  await A('finish', { ...walk, paused: 1700 }, 400)
+  await A('finish', { ...walk, paused: -20 }, 400)
+  await A('cancel', { start: start - 1 }, 400)
+  const { state } = await A('finish', { ...walk, paused: 120 })
+  assert.equal(state.history[0].seconds, 1680)
   assert.equal(state.balance, 2350)
   assert.equal(state.earned.filter(Boolean).length, 4)
   assert.equal(state.history[0].buddy, 'Bella')

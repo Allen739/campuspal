@@ -18,7 +18,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "CampusPal measures distance during a walk. Your GPS route stays on this device."
+          "locationWhenInUsePermission": "CampusPal measures distance during a walk. Your route stays on this device. You can also choose to attach your current location to an invitation."
         }
       ],
       [

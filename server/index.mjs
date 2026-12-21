@@ -314,10 +314,13 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now) {
         run('UPDATE users SET walking=? WHERE id=?', t, id)
         break
       case 'cancel':
+        check(!p.start || p.start === u.walking, 'This walk has already ended.')
         run('UPDATE users SET walking=0 WHERE id=?', id)
         break
       case 'finish': {
-        const seconds = Math.floor((t - u.walking) / 1000)
+        const paused = p.paused ?? 0
+        check(Number.isSafeInteger(paused) && paused >= 0)
+        const seconds = Math.floor((t - u.walking) / 1000) - paused
         check(u.walking && p.start === u.walking, 'This walk has already ended.')
         check(
           Number.isSafeInteger(p.meters) &&
