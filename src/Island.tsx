@@ -1,3 +1,4 @@
+import { District } from './Districts'
 import { memo, useContext, useEffect, useRef } from 'react'
 import { Animated, Easing, View } from 'react-native'
 import Svg, {
@@ -425,6 +426,13 @@ export const Island = memo(function Island(props: SceneProps) {
     motion.start()
     return () => motion.stop()
   }, [v, reduce])
+  const { biome } = destination(props.island)
+  if (biome >= 8)
+    return (
+      <View pointerEvents="none" style={{ flex: 1 }}>
+        <District {...props} city={biome === 9} clock={v} />
+      </View>
+    )
   const sway = v.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, -5, 0, 5, 0] })
   const light = v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.9, 0.26, 0.9] })
   return (
