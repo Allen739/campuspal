@@ -8,7 +8,11 @@ test('Development permits local Metro only and production keeps web requests sam
     await new Promise((r) => api.listen(0, '127.0.0.1', r))
     t.after(() => new Promise((resolve) => api.close(resolve)))
     const base = 'http://127.0.0.1:' + api.address().port
-    assert.deepEqual(await (await fetch(base + '/health')).json(), { ok: true })
+    assert.deepEqual(await (await fetch(base + '/health')).json(), {
+      ok: true,
+      service: 'campuspal',
+      version: 1,
+    })
     for (const origin of ['http://localhost:8081', 'https://example.com']) {
       const r = await fetch(base + '/api/state', { method: 'OPTIONS', headers: { origin } })
       const allowed = localWeb && origin === 'http://localhost:8081'

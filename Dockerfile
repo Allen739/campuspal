@@ -8,7 +8,9 @@ RUN npx expo export --platform web --max-workers 2
 FROM node:24-bookworm-slim
 WORKDIR /app
 COPY --from=build /app/dist ./dist
-COPY server/index.mjs ./server/
+COPY package*.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY server/ ./server/
 COPY src/model.ts ./src/
 RUN mkdir /app/data && chown node:node /app/data
 USER node

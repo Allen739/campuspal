@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { DatabaseSync } from 'node:sqlite'
+import { sqlite, hostedDatabase } from './storage.mjs'
 import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { mkdirSync, existsSync, createReadStream } from 'node:fs'
@@ -21,40 +21,13 @@ function index(n, count) {
   check(Number.isInteger(n) && n >= 0 && n < count)
   return n
 }
-export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWeb = false } = {}) {
-  const db = new DatabaseSync(file)
-  db.exec(`PRAGMA journal_mode=WAL;
- CREATE TABLE IF NOT EXISTS circles(code TEXT PRIMARY KEY,title TEXT);
- CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,login TEXT UNIQUE,salt TEXT,secret BLOB,name TEXT,face INTEGER,code TEXT,place INTEGER DEFAULT 7,until INTEGER DEFAULT 0,wear INTEGER DEFAULT -1,gear INTEGER DEFAULT -1,walking INTEGER DEFAULT 0);
- CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER,expires INTEGER);
- CREATE TABLE IF NOT EXISTS purchases(uid INTEGER,item INTEGER,PRIMARY KEY(uid,item));
- CREATE TABLE IF NOT EXISTS walks(uid INTEGER,at INTEGER,meters INTEGER,seconds INTEGER,buddy INTEGER,hour INTEGER,localday INTEGER);
- CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,src INTEGER,dst INTEGER,kind TEXT,body TEXT,at INTEGER,seen INTEGER DEFAULT 0,accepted INTEGER DEFAULT 0,photo BLOB);
- CREATE INDEX IF NOT EXISTS walks_by_user ON walks(uid,at);
- CREATE INDEX IF NOT EXISTS inbox ON messages(dst,src,id);
- CREATE INDEX IF NOT EXISTS outbox ON messages(src,dst,id);`)
-  const get = (s, ...a) => db.prepare(s).get(...a),
-    all = (s, ...a) => db.prepare(s).all(...a),
-    run = (s, ...a) => db.prepare(s).run(...a)
-  // Upgrade existing databases in place. Old invitations default to walks.
-  function migrate(table, columns) {
-    const present = all('PRAGMA table_info(' + table + ')').map((c) => c.name)
-    for (const [name, type] of Object.entries(columns))
-      if (!present.includes(name))
-        db.exec('ALTER TABLE ' + table + ' ADD COLUMN ' + name + ' ' + type)
-  }
-  migrate('users', { activity: 'INTEGER DEFAULT 0', goal: 'INTEGER DEFAULT 5000' })
-  migrate('messages', {
-    activity: 'INTEGER DEFAULT 0',
-    closed: 'INTEGER DEFAULT 0',
-    note: "TEXT DEFAULT ''",
-    heart: 'INTEGER DEFAULT 0',
-    quote: 'TEXT',
-    pin: 'TEXT',
-  })
-  migrate('purchases', { payer: 'INTEGER', price: 'INTEGER' })
-  // Each purchase keeps the original price. Gifts remain charged if a recipient leaves.
-  db.exec('CREATE TABLE IF NOT EXISTS spending(uid INTEGER, price INTEGER)')
+export function createApp(
+  file = 'data/campus.sqlite',
+  now = Date.now,
+  { localWeb = false, storage } = {},
+) {
+  const db = storage ?? sqlite(file)
+  const { get, all, run } = db
   const revisions = new Map(),
     listeners = new Map(),
     typing = new Map()
@@ -67,7 +40,7 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
     for (const wake of listeners.get(code) || []) wake()
   }
   async function changes(token, rev, res) {
-    const u = get(
+    const u = await get(
       'SELECT code FROM sessions JOIN users ON users.id=sessions.uid WHERE token=? AND expires>?',
       hash(token),
       now(),
@@ -100,9 +73,9 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
     check(++row.count <= n, 'Try again in a minute.', 429)
     if (limits.size > 2000) for (const [key, v] of limits) if (v.until < t) limits.delete(key)
   }
-  function stats(id) {
-    const walks = all('SELECT * FROM walks WHERE uid=? ORDER BY at,rowid', id),
-      owned = all('SELECT item FROM purchases WHERE uid=?', id).map((v) => v.item)
+  async function stats(id) {
+    const walks = await all(`SELECT * FROM walks WHERE uid=? ORDER BY at,${db.walkOrder}`, id),
+      owned = (await all('SELECT item FROM purchases WHERE uid=?', id)).map((v) => v.item)
     const earned = Array(9).fill(0),
       dates = new Set(),
       friends = new Set()
@@ -130,45 +103,47 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
         return earned[i] ? 1 : v
       })
     }
-    const paid = all('SELECT item,price FROM purchases WHERE uid=? AND payer IS NULL', id).reduce(
-      (a, r) => a + (r.price ?? costs[r.item]),
-      0,
-    )
-    const gifted = get('SELECT coalesce(sum(price),0) total FROM spending WHERE uid=?', id).total
-    const days = all(
+    const paid = (
+      await all('SELECT item,price FROM purchases WHERE uid=? AND payer IS NULL', id)
+    ).reduce((a, r) => a + (r.price ?? costs[r.item]), 0)
+    const gifted = (await get('SELECT coalesce(sum(price),0) total FROM spending WHERE uid=?', id))
+      .total
+    const days = await all(
       'SELECT localday,sum(meters) meters,sum(seconds) seconds,count(*) walks FROM walks WHERE uid=? GROUP BY localday ORDER BY localday DESC LIMIT 366',
       id,
     )
     return { balance: total - paid - gifted, owned, earned, progress, days }
   }
-  function snapshot(u) {
+  async function snapshot(u) {
     const t = now(),
       id = u.id
-    const people = all(
-      'SELECT id,name,face,place,until,wear,gear,activity FROM users WHERE code=? ORDER BY id',
-      u.code,
-    ).map((p) => {
+    const people = (
+      await all(
+        `SELECT u.id,u.name,u.face,u.place,u.until,u.wear,u.gear,u.activity,
+        SUM(CASE WHEN w.at>=? THEN meters ELSE 0 END) w,
+        SUM(CASE WHEN w.at>=? THEN meters ELSE 0 END) m,SUM(meters) y
+        FROM users u LEFT JOIN walks w ON w.uid=u.id AND w.at>=?
+        WHERE u.code=? GROUP BY u.id ORDER BY u.id`,
+        t - 7 * day,
+        t - 30 * day,
+        t - 365 * day,
+        u.code,
+      )
+    ).map(({ w, m, y, ...p }) => {
       if (p.until <= t) {
         p.until = 0
         p.place = -1
         p.activity = 0
       }
-      const sums = get(
-        'SELECT SUM(CASE WHEN at>=? THEN meters ELSE 0 END) w,SUM(CASE WHEN at>=? THEN meters ELSE 0 END) m,SUM(meters) y FROM walks WHERE uid=? AND at>=?',
-        t - 7 * day,
-        t - 30 * day,
-        p.id,
-        t - 365 * day,
-      )
-      return { ...p, distances: [sums.w || 0, sums.m || 0, sums.y || 0] }
+      return { ...p, distances: [w || 0, m || 0, y || 0] }
     })
     // A meeting pin is visible only in the pair's messages, for the life of the invite.
-    run(
-      'UPDATE messages SET pin=NULL WHERE pin IS NOT NULL AND (closed!=0 OR max(at,accepted)<=?)',
+    await run(
+      'UPDATE messages SET pin=NULL WHERE pin IS NOT NULL AND (closed!=0 OR CASE WHEN accepted>at THEN accepted ELSE at END<=?)',
       t - 7200000,
     )
-    const messages = all(
-      `SELECT id,src,dst,kind,body,at,seen,accepted,closed,pin,activity,heart,note,quote FROM (SELECT id,src,dst,kind,body,at,seen,accepted,closed,pin,activity,heart,note,quote,row_number() OVER (PARTITION BY CASE WHEN src=? THEN dst ELSE src END ORDER BY id DESC) AS row FROM messages WHERE src=? OR dst=?) WHERE row<=100 ORDER BY id`,
+    const messages = await all(
+      `SELECT id,src,dst,kind,body,at,seen,accepted,closed,pin,activity,heart,note,quote FROM (SELECT id,src,dst,kind,body,at,seen,accepted,closed,pin,activity,heart,note,quote,row_number() OVER (PARTITION BY CASE WHEN src=? THEN dst ELSE src END ORDER BY id DESC) AS rn FROM messages WHERE src=? OR dst=?) AS recent WHERE rn<=100 ORDER BY id`,
       id,
       id,
       id,
@@ -177,7 +152,7 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
       m.pin = m.pin ? JSON.parse(m.pin) : null
       m.expires = (m.accepted || m.at) + 7200000
     }
-    const history = all(
+    const history = await all(
       'SELECT w.at,w.meters,w.seconds,u.name buddy FROM walks w LEFT JOIN users u ON u.id=w.buddy WHERE uid=? ORDER BY w.at DESC LIMIT 50',
       id,
     )
@@ -191,11 +166,27 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
       typing: people.filter((p) => typing.get(p.id + ':' + id) > t).map((p) => p.id),
       revision: revision(u.code),
       code: u.code,
-      circle: get('SELECT title FROM circles WHERE code=?', u.code).title,
-      ...stats(id),
+      circle: (await get('SELECT title FROM circles WHERE code=?', u.code)).title,
+      ...(await stats(id)),
     }
   }
   async function act(path, p, token, ip) {
+    let changed
+    const result = await db.transaction(
+      () =>
+        handle(path, p, token, ip, (code) => {
+          changed = code
+        }),
+      path !== 'state' && path !== 'photo',
+    )
+    // Wake listeners only after the database has committed their next snapshot.
+    if (changed) {
+      publish(changed)
+      if (result.state) result.state.revision = revision(changed)
+    }
+    return result
+  }
+  async function handle(path, p, token, ip, markChanged) {
     const t = now()
     if (path === 'signup' || path === 'login') {
       limit('auth' + ip, 20)
@@ -208,52 +199,60 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
         typeof p.password === 'string' && p.password.length >= 8 && p.password.length <= 128,
         'Enter a password of 8–128 characters.',
       )
-      const user = get('SELECT * FROM users WHERE login=?', login),
+      const user = await get('SELECT * FROM users WHERE login=?', login),
         salt = user?.salt ?? key()
       const secret = await derive(p.password, salt, 64)
       let uid
       if (path === 'signup') {
-        check(!get('SELECT id FROM users WHERE login=?', login), 'That username is taken.')
+        check(!(await get('SELECT id FROM users WHERE login=?', login)), 'That username is taken.')
         const code = p.code
           ? string(p.code, 20).toUpperCase()
           : randomBytes(6).toString('hex').toUpperCase()
         const name = string(p.name, 20),
           face = index(p.face, 8)
         if (p.code)
-          check(get('SELECT code FROM circles WHERE code=?', code), 'Check your invite code.')
-        else run('INSERT INTO circles VALUES (?,?)', code, string(p.circle))
-        check(get('SELECT count(*) n FROM users WHERE code=?', code).n < 32, 'This circle is full.')
-        uid = run(
-          'INSERT INTO users(login,salt,secret,name,face,code) VALUES (?,?,?,?,?,?)',
-          login,
-          salt,
-          secret,
-          name,
-          face,
-          code,
-        ).lastInsertRowid
+          check(await get('SELECT code FROM circles WHERE code=?', code), 'Check your invite code.')
+        else await run('INSERT INTO circles VALUES (?,?)', code, string(p.circle))
+        check(
+          (await get('SELECT count(*) n FROM users WHERE code=?', code)).n < 32,
+          'This circle is full.',
+        )
+        uid = (
+          await get(
+            'INSERT INTO users(login,salt,secret,name,face,code) VALUES (?,?,?,?,?,?) RETURNING id',
+            login,
+            salt,
+            secret,
+            name,
+            face,
+            code,
+          )
+        ).id
       } else {
         check(user && timingSafeEqual(user.secret, secret), 'Check your username and password.')
         uid = user.id
       }
-      if (path === 'signup') publish(get('SELECT code FROM users WHERE id=?', uid).code)
+      if (path === 'signup') markChanged((await get('SELECT code FROM users WHERE id=?', uid)).code)
       const session = key()
-      run('DELETE FROM sessions WHERE expires<=?', t)
-      run('INSERT INTO sessions VALUES (?,?,?)', hash(session), uid, t + 30 * day)
-      return { token: session, state: snapshot(get('SELECT * FROM users WHERE id=?', uid)) }
+      await run('DELETE FROM sessions WHERE expires<=?', t)
+      await run('INSERT INTO sessions VALUES (?,?,?)', hash(session), uid, t + 30 * day)
+      return {
+        token: session,
+        state: await snapshot(await get('SELECT * FROM users WHERE id=?', uid)),
+      }
     }
-    const u = get(
+    const u = await get(
       'SELECT users.* FROM sessions JOIN users ON uid=id WHERE token=? AND expires>?',
       hash(token),
       t,
     )
     check(u, 'Please sign in again.', 401)
     const id = u.id
-    function peer() {
+    async function peer() {
       check(
         Number.isSafeInteger(p.to) &&
           p.to !== id &&
-          get('SELECT id FROM users WHERE code=? AND id=?', u.code, p.to),
+          (await get('SELECT id FROM users WHERE code=? AND id=?', u.code, p.to)),
         'Choose someone from your circle.',
       )
     }
@@ -265,43 +264,43 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
         check(typeof p.password === 'string' && p.password.length <= 128, 'Enter your password.')
         const secret = await derive(p.password, u.salt, 64)
         check(timingSafeEqual(secret, u.secret), 'Incorrect password.')
-        db.exec('BEGIN')
-        try {
-          run('DELETE FROM messages WHERE src=? OR dst=?', id, id)
-          run('UPDATE walks SET buddy=NULL WHERE buddy=?', id)
-          run('DELETE FROM walks WHERE uid=?', id)
-          run('DELETE FROM sessions WHERE uid=?', id)
-          run('DELETE FROM spending WHERE uid=?', id)
-          run('DELETE FROM purchases WHERE uid=?', id)
-          run('DELETE FROM users WHERE id=?', id)
-          run(
-            'DELETE FROM circles WHERE code=? AND NOT EXISTS (SELECT 1 FROM users WHERE code=?)',
-            u.code,
-            u.code,
-          )
-          db.exec('COMMIT')
-        } catch (e) {
-          db.exec('ROLLBACK')
-          throw e
-        }
-        publish(u.code)
+
+        await run('DELETE FROM messages WHERE src=? OR dst=?', id, id)
+        await run('UPDATE walks SET buddy=NULL WHERE buddy=?', id)
+        await run('DELETE FROM walks WHERE uid=?', id)
+        await run('DELETE FROM sessions WHERE uid=?', id)
+        await run('DELETE FROM spending WHERE uid=?', id)
+        await run('DELETE FROM purchases WHERE uid=?', id)
+        await run('DELETE FROM users WHERE id=?', id)
+        await run(
+          'DELETE FROM circles WHERE code=? AND NOT EXISTS (SELECT 1 FROM users WHERE code=?)',
+          u.code,
+          u.code,
+        )
+
+        markChanged(u.code)
         return {}
       }
       case 'logout':
-        run('DELETE FROM sessions WHERE token=?', hash(token))
-        run('UPDATE users SET until=0 WHERE id=?', id)
-        publish(u.code)
+        await run('DELETE FROM sessions WHERE token=?', hash(token))
+        await run('UPDATE users SET until=0 WHERE id=?', id)
+        markChanged(u.code)
         return {}
       case 'profile':
-        run('UPDATE users SET name=?,face=? WHERE id=?', string(p.name, 20), index(p.face, 8), id)
+        await run(
+          'UPDATE users SET name=?,face=? WHERE id=?',
+          string(p.name, 20),
+          index(p.face, 8),
+          id,
+        )
         break
       case 'goal':
         check(goals.includes(p.goal))
-        run('UPDATE users SET goal=? WHERE id=?', p.goal, id)
+        await run('UPDATE users SET goal=? WHERE id=?', p.goal, id)
         break
       case 'status':
         check(windows.includes(p.minutes ?? 60) && typeof p.free === 'boolean')
-        run(
+        await run(
           'UPDATE users SET place=?,until=?,activity=? WHERE id=?',
           index(p.place, places.length),
           p.free ? t + (p.minutes ?? 60) * 60000 : 0,
@@ -311,11 +310,11 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
         break
       case 'start':
         check(!u.walking, 'Already recording.')
-        run('UPDATE users SET walking=? WHERE id=?', t, id)
+        await run('UPDATE users SET walking=? WHERE id=?', t, id)
         break
       case 'cancel':
         check(!p.start || p.start === u.walking, 'This walk has already ended.')
-        run('UPDATE users SET walking=0 WHERE id=?', id)
+        await run('UPDATE users SET walking=0 WHERE id=?', id)
         break
       case 'finish': {
         const paused = p.paused ?? 0
@@ -330,9 +329,9 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
         )
         check(Number.isInteger(p.offset) && Math.abs(p.offset) <= 840)
         if (p.to) {
-          peer()
+          await peer()
           check(
-            get(
+            await get(
               "SELECT id FROM messages WHERE kind='invite' AND (closed=0 OR closed>=?) AND accepted>0 AND accepted BETWEEN ? AND ? AND ((src=? AND dst=?) OR (src=? AND dst=?))",
               u.walking,
               u.walking - 2 * 3600000,
@@ -346,99 +345,103 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
           )
         }
         const local = u.walking - p.offset * 60000
-        db.exec('BEGIN')
-        try {
-          run(
-            'INSERT INTO walks VALUES (?,?,?,?,?,?,?)',
-            id,
-            t,
-            p.meters,
-            seconds,
-            p.to || null,
-            new Date(local).getUTCHours(),
-            Math.floor(local / day),
-          )
-          run('UPDATE users SET walking=0 WHERE id=?', id)
-          db.exec('COMMIT')
-        } catch (e) {
-          db.exec('ROLLBACK')
-          throw e
-        }
+
+        await run(
+          'INSERT INTO walks(uid,at,meters,seconds,buddy,hour,localday) VALUES (?,?,?,?,?,?,?)',
+          id,
+          t,
+          p.meters,
+          seconds,
+          p.to || null,
+          new Date(local).getUTCHours(),
+          Math.floor(local / day),
+        )
+        await run('UPDATE users SET walking=0 WHERE id=?', id)
+
         break
       }
       case 'gift': {
-        peer()
+        await peer()
         const i = index(p.item, costs.length)
-        check(stats(id).balance >= costs[i], 'Walk a little farther to send this gift.')
+        check((await stats(id)).balance >= costs[i], 'Walk a little farther to send this gift.')
         check(
-          !get('SELECT item FROM purchases WHERE uid=? AND item=?', p.to, i),
+          !(await get('SELECT item FROM purchases WHERE uid=? AND item=?', p.to, i)),
           'Your friend already owns this item.',
         )
-        db.exec('BEGIN')
-        try {
-          run('INSERT INTO spending VALUES (?,?)', id, costs[i])
-          run('INSERT INTO purchases(uid,item,payer,price) VALUES(?,?,?,?)', p.to, i, id, costs[i])
-          run(
-            "INSERT INTO messages(src,dst,kind,body,at) VALUES(?,?,'gift',?,?)",
-            id,
-            p.to,
-            String(i),
-            t,
-          )
-          db.exec('COMMIT')
-        } catch (e) {
-          db.exec('ROLLBACK')
-          throw e
-        }
+
+        await run('INSERT INTO spending VALUES (?,?)', id, costs[i])
+        await run(
+          'INSERT INTO purchases(uid,item,payer,price) VALUES(?,?,?,?)',
+          p.to,
+          i,
+          id,
+          costs[i],
+        )
+        await run(
+          "INSERT INTO messages(src,dst,kind,body,at) VALUES(?,?,'gift',?,?)",
+          id,
+          p.to,
+          String(i),
+          t,
+        )
+
         break
       }
       case 'buy': {
         const i = index(p.item, costs.length),
-          s = stats(id)
+          s = await stats(id)
         check(!s.owned.includes(i) && s.balance >= costs[i], 'Check your balance and wardrobe.')
-        run('INSERT INTO purchases(uid,item,price) VALUES (?,?,?)', id, i, costs[i])
-        run('UPDATE users SET gear=? WHERE id=?', i, id)
+        await run('INSERT INTO purchases(uid,item,price) VALUES (?,?,?)', id, i, costs[i])
+        await run('UPDATE users SET gear=? WHERE id=?', i, id)
         break
       }
       case 'equip':
-        check(p.item === -1 || stats(id).owned.includes(p.item), 'Get this item first.')
-        run('UPDATE users SET gear=? WHERE id=?', p.item, id)
+        check(p.item === -1 || (await stats(id)).owned.includes(p.item), 'Get this item first.')
+        await run('UPDATE users SET gear=? WHERE id=?', p.item, id)
         break
       case 'wear':
-        check(p.item === -1 || stats(id).earned[index(p.item, 9)], 'Earn this badge first.')
-        run('UPDATE users SET wear=? WHERE id=?', p.item, id)
+        check(p.item === -1 || (await stats(id)).earned[index(p.item, 9)], 'Earn this badge first.')
+        await run('UPDATE users SET wear=? WHERE id=?', p.item, id)
         break
       case 'heart':
         check(typeof p.active === 'boolean')
         check(
-          run('UPDATE messages SET heart=? WHERE id=? AND dst=?', Number(p.active), p.message, id)
-            .changes,
+          (
+            await run(
+              'UPDATE messages SET heart=? WHERE id=? AND dst=?',
+              Number(p.active),
+              p.message,
+              id,
+            )
+          ).changes,
           'Message unavailable.',
           404,
         )
         break
       case 'typing': {
-        peer()
+        await peer()
         limit('typing' + id, 60)
         for (const [k, until] of typing) if (until <= t) typing.delete(k)
         typing.set(id + ':' + p.to, t + 3900)
-        publish(u.code)
+        markChanged(u.code)
         return {}
       }
       case 'dismiss':
         check(
-          run(
-            "UPDATE messages SET closed=?,pin=NULL WHERE id=? AND kind='invite' AND (src=? OR dst=?) AND closed=0",
-            t,
-            p.message,
-            id,
-            id,
+          (
+            await run(
+              "UPDATE messages SET closed=?,pin=NULL WHERE id=? AND kind='invite' AND (src=? OR dst=?) AND closed=0",
+              t,
+              p.message,
+              id,
+              id,
+            )
           ).changes,
           'Invitation unavailable.',
         )
         break
       case 'message': {
-        peer()
+        await peer()
         limit('msg' + id, 45)
         const kind = p.kind
         check(['text', 'invite', 'badge', 'photo', 'wave'].includes(kind))
@@ -446,7 +449,7 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
           photo = null
         if (kind === 'text') body = string(p.body, 1500)
         if (kind === 'badge') {
-          check(stats(id).earned[index(p.body, 9)], 'Earn this badge first.')
+          check((await stats(id)).earned[index(p.body, 9)], 'Earn this badge first.')
           body = String(p.body)
         }
         let pin = null,
@@ -469,7 +472,7 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
           }
         }
         if (p.reply) {
-          const m = get(
+          const m = await get(
             'SELECT kind,body FROM messages WHERE id=? AND ((src=? AND dst=?) OR (src=? AND dst=?))',
             p.reply,
             id,
@@ -494,7 +497,7 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
             'Choose a smaller JPEG photo.',
           )
         }
-        run(
+        await run(
           'INSERT INTO messages(src,dst,kind,body,at,photo,activity,note,pin,quote) VALUES(?,?,?,?,?,?,?,?,?,?)',
           id,
           p.to,
@@ -511,7 +514,7 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
         break
       }
       case 'photo': {
-        const msg = get(
+        const msg = await get(
           "SELECT photo FROM messages WHERE id=? AND kind='photo' AND (src=? OR dst=?)",
           p.message,
           id,
@@ -521,17 +524,19 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
         return { uri: 'data:image/jpeg;base64,' + Buffer.from(msg.photo).toString('base64') }
       }
       case 'seen':
-        peer()
-        run('UPDATE messages SET seen=1 WHERE dst=? AND src=? AND id<=?', id, p.to, p.last)
+        await peer()
+        await run('UPDATE messages SET seen=1 WHERE dst=? AND src=? AND id<=?', id, p.to, p.last)
         break
       case 'accept':
         check(
-          run(
-            "UPDATE messages SET accepted=? WHERE id=? AND kind='invite' AND dst=? AND accepted=0 AND closed=0 AND at>?",
-            t,
-            p.message,
-            id,
-            t - 7200000,
+          (
+            await run(
+              "UPDATE messages SET accepted=? WHERE id=? AND kind='invite' AND dst=? AND accepted=0 AND closed=0 AND at>?",
+              t,
+              p.message,
+              id,
+              t - 7200000,
+            )
           ).changes,
           'Invitation expired or already accepted.',
         )
@@ -539,8 +544,8 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
       default:
         check(false, 'Not found.', 404)
     }
-    if (path !== 'state') publish(u.code)
-    return { state: snapshot(get('SELECT * FROM users WHERE id=?', id)) }
+    if (path !== 'state') markChanged(u.code)
+    return { state: await snapshot(await get('SELECT * FROM users WHERE id=?', id)) }
   }
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
@@ -548,9 +553,10 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
     try {
       const path = new URL(req.url, 'http://localhost').pathname
       if (req.method === 'GET' && path === '/health') {
-        get('SELECT 1')
+        // Avoid waking a sleeping hosted database on every infrastructure health probe.
+        if (!storage) await get('SELECT 1')
         res.setHeader('Content-Type', 'application/json')
-        res.end(JSON.stringify({ ok: true }))
+        res.end(JSON.stringify({ ok: true, service: 'campuspal', version: 1 }))
         return
       }
       // Only local Metro development needs cross-origin API requests.
@@ -625,5 +631,11 @@ export function createApp(file = 'data/campus.sqlite', now = Date.now, { localWe
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   mkdirSync('data', { recursive: true })
   const port = Number(process.env.PORT || 8787)
-  createApp().listen(port, '0.0.0.0', () => console.log('CampusPal listening on port ' + port))
+  const storage =
+    process.env.DATABASE_URL || process.env.RENDER
+      ? await hostedDatabase(process.env.DATABASE_URL)
+      : undefined
+  createApp(undefined, Date.now, { storage }).listen(port, '0.0.0.0', () =>
+    console.log('CampusPal listening on port ' + port),
+  )
 }

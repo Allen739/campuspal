@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: campuspal
+    runtime: docker
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
