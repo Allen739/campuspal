@@ -10,7 +10,7 @@ let browser,
 async function call(path, token, data = {}) {
   const r = await fetch(base + '/api/' + path, {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + token },
+    headers: { 'X-CampusPal-Format': '2', Authorization: 'Bearer ' + token },
     body: JSON.stringify(data),
   })
   const result = await r.json()
@@ -180,7 +180,7 @@ async function account(page, join = false) {
       const data = await (
         await fetch('/api/state', {
           method: 'POST',
-          headers: { Authorization: 'Bearer ' + token },
+          headers: { 'X-CampusPal-Format': '2', Authorization: 'Bearer ' + token },
           body: '{}',
         })
       ).json()

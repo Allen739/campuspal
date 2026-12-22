@@ -71,7 +71,11 @@ export async function post<R = ResponseData>(
     const response = await fetch(server + '/api/' + path, {
       method: 'POST',
       signal: ctl.signal,
-      headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + token },
+      headers: {
+        'content-type': 'application/json',
+        'X-CampusPal-Format': '2',
+        Authorization: 'Bearer ' + token,
+      },
       body: JSON.stringify(p),
     })
     const data = await response.json()

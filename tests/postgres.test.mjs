@@ -24,7 +24,7 @@ test('Postgres preserves beta accounts, gifts, plans and balances between server
     return async (path, token = '', payload = {}, status = 200) => {
       const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path, {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + token },
+        headers: { 'X-CampusPal-Format': '2', Authorization: 'Bearer ' + token },
         body: JSON.stringify(payload),
       })
       const body = await res.json()

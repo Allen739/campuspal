@@ -18,10 +18,10 @@ test('Focus rewards and walks are atomic, private to a circle and permanent', as
   const server = createApp(':memory:', () => now)
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   t.after(() => server.close())
-  async function post(path, token = '', data = {}, status = 200) {
+  async function post(path, token = '', data = {}, status = 200, beta = false) {
     const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + token },
+      headers: { ...(beta ? {} : { 'X-CampusPal-Format': '2' }), Authorization: 'Bearer ' + token },
       body: JSON.stringify(data),
     })
     const body = await res.json()
@@ -58,6 +58,21 @@ test('Focus rewards and walks are atomic, private to a circle and permanent', as
   await post('message', a.token, card)
   assert.equal((await post('state', b.token)).state.messages.at(-1).kind, 'postcard')
   assert.equal((await post('state', b.token)).state.journey.trail.stamps, 0)
+  await post('message', a.token, { to: b.state.id, kind: 'badge', body: 13 })
+  const legacy = (await post('state', b.token, {}, 200, true)).state
+  assert.equal(legacy.earned.length, 9)
+  assert.equal(legacy.people.find((p) => p.id === a.state.id).wear, -1)
+  assert.deepEqual(
+    legacy.messages.map((m) => m.kind),
+    ['text', 'text'],
+  )
+  assert.match(legacy.messages.at(-1).body, /World guide/)
+  const modern = (await post('state', b.token)).state
+  assert.equal(modern.people.find((p) => p.id === a.state.id).wear, 13)
+  assert.deepEqual(
+    modern.messages.map((m) => m.kind),
+    ['postcard', 'badge'],
+  )
   now += 86400000
   const fresh = (await post('state', a.token)).state.journey
   assert.equal(fresh.trail.spot, 2)

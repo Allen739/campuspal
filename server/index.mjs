@@ -31,6 +31,26 @@ function index(n, count) {
   check(Number.isInteger(n) && n >= 0 && n < count)
   return n
 }
+// Beta 2 indexes a fixed array of nine badges when it renders a chat.
+// Only adjust the outgoing snapshot. The stored messages and wearables stay intact.
+function encodeResponse(result, format) {
+  const s = result?.state
+  if (s && !format) {
+    s.earned = s.earned.slice(0, 9)
+    s.progress = s.progress.slice(0, 9)
+    for (const p of s.people) if (p.wear >= 9) p.wear = -1
+    for (const m of s.messages) {
+      if (m.kind === 'postcard') {
+        m.kind = 'text'
+        m.body = 'Wish you were here! Update CampusPal to see this postcard.'
+      } else if (m.kind === 'badge' && +m.body >= 9) {
+        m.kind = 'text'
+        m.body = 'Badge earned · ' + awards[+m.body][0]
+      }
+    }
+  }
+  return JSON.stringify(result)
+}
 export function createApp(
   file = 'data/campus.sqlite',
   now = Date.now,
@@ -814,7 +834,10 @@ export function createApp(
         res.setHeader('Vary', 'Origin')
         if (req.method === 'OPTIONS') {
           res.setHeader('Access-Control-Allow-Methods', 'POST')
-          res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization')
+          res.setHeader(
+            'Access-Control-Allow-Headers',
+            'content-type, authorization, x-campuspal-format',
+          )
           res.writeHead(204).end()
           return
         }
@@ -854,7 +877,7 @@ export function createApp(
         if (res.destroyed) return
         const result = await act('state', {}, bearer, req.socket.remoteAddress)
         res.setHeader('Content-Type', 'application/json')
-        res.end(JSON.stringify(result))
+        res.end(encodeResponse(result, req.headers['x-campuspal-format']))
         return
       }
       const result = await act(
@@ -864,7 +887,7 @@ export function createApp(
         req.socket.remoteAddress,
       )
       res.setHeader('Content-Type', 'application/json')
-      res.end(JSON.stringify(result))
+      res.end(encodeResponse(result, req.headers['x-campuspal-format']))
     } catch (e) {
       res.statusCode = e.status || (e instanceof SyntaxError ? 400 : 500)
       if (res.statusCode === 500) console.error(e)

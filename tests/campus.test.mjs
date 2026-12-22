@@ -34,7 +34,7 @@ test('Two friends walk, earn, spend and share privately across a server restart'
   async function request(endpoint, token = '', data = {}, expected = 200) {
     const r = await fetch('http://127.0.0.1:' + app.address().port + '/api/' + endpoint, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + token },
+      headers: { 'X-CampusPal-Format': '2', Authorization: 'Bearer ' + token },
       body: JSON.stringify(data),
     })
     const result = await r.json()
@@ -117,7 +117,7 @@ test('Live plans, private directions, replies, reactions, dismissal and gifting'
   async function post(token, path, body = {}, expected = 200) {
     const r = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + token },
+      headers: { 'X-CampusPal-Format': '2', Authorization: 'Bearer ' + token },
       body: JSON.stringify(body),
     })
     const result = await r.json()
