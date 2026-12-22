@@ -21,6 +21,37 @@ const click = async (t, page = p) =>
   page.getByRole('button', { name: t, exact: true }).last().click({ timeout: 4500 })
 const see = async (t, page = p) =>
   page.getByText(t, { exact: true }).first().waitFor({ timeout: 7000 })
+async function measureMotion(scene) {
+  if (process.env.MEASURE_MOTION) {
+    await p.emulateMedia({ reducedMotion: 'no-preference' })
+    await p.waitForTimeout(850)
+    const frames = await p.evaluate(async () => {
+      const deltas = []
+      const transforms = () =>
+        Array.from(document.querySelectorAll('div'))
+          .map((e) => e.style.transform)
+          .join(' ')
+      const initial = transforms()
+      let last = performance.now()
+      const start = last
+      do {
+        const next = await new Promise((resolve) => requestAnimationFrame(resolve))
+        if (next > last) deltas.push(next - last)
+        last = next
+      } while (last - start < 3000)
+      deltas.sort((a, b) => a - b)
+      return {
+        frames: deltas.length,
+        p95ms: Math.round(deltas[Math.floor(deltas.length * 0.95)]),
+        moving: initial !== transforms(),
+        elements: document.querySelectorAll('*').length,
+      }
+    })
+    console.log(scene, frames)
+    assert.equal(frames.moving, true)
+    await p.emulateMedia({ reducedMotion: 'reduce' })
+  }
+}
 async function capture(page, name) {
   if (!process.env.CAPTURE_DIR) return
   await page.evaluate(() => document.fonts.ready)
@@ -109,35 +140,7 @@ async function account(page, join = false) {
   await click('Collect 2 sparks')
   await click('Visit Koi Garden')
   await capture(p, 'garden')
-  if (process.env.MEASURE_MOTION) {
-    await p.emulateMedia({ reducedMotion: 'no-preference' })
-    await p.waitForTimeout(850)
-    const frames = await p.evaluate(async () => {
-      const deltas = []
-      const transforms = () =>
-        Array.from(document.querySelectorAll('div'))
-          .map((e) => e.style.transform)
-          .join(' ')
-      const initial = transforms()
-      let last = performance.now()
-      const start = last
-      do {
-        const next = await new Promise((resolve) => requestAnimationFrame(resolve))
-        if (next > last) deltas.push(next - last)
-        last = next
-      } while (last - start < 3000)
-      deltas.sort((a, b) => a - b)
-      return {
-        frames: deltas.length,
-        p95ms: Math.round(deltas[Math.floor(deltas.length * 0.95)]),
-        moving: initial !== transforms(),
-        elements: document.querySelectorAll('*').length,
-      }
-    })
-    console.log('Koi Garden, three seconds', frames)
-    assert.equal(frames.moving, true)
-    await p.emulateMedia({ reducedMotion: 'reduce' })
-  }
+  await measureMotion('Koi Garden')
   await click('Visit cottage')
   await click('Roof 3')
   await p.waitForFunction(
@@ -212,6 +215,7 @@ async function account(page, join = false) {
   await see('No GPS access here', other)
   assert.equal(await other.evaluate(() => window.samplesRequested), 0)
   await other.close()
+  const pauseStart = Date.now()
   await click('Pause', b)
   await see('Paused', b)
   await b.reload()
@@ -219,6 +223,8 @@ async function account(page, join = false) {
   await click('Walk', b)
   await see('Paused', b)
   await click('Resume', b)
+  // Keep the simulated server clock in step with the client's real pause across reload.
+  now += Date.now() - pauseStart
   await see('12 m', b)
   await click('Finish walk', b)
   await see('First steps', b)
@@ -259,6 +265,7 @@ async function account(page, join = false) {
   const hour = await p.evaluate(() => new Date().getHours())
   if (hour < 6 || hour >= 19) await click('Day map')
   await capture(p, 'map')
+  await measureMotion('Campus Green with eight members')
   await click('Night map')
   await capture(p, 'night')
   await click('Explore worlds')
@@ -294,8 +301,25 @@ async function account(page, join = false) {
   await capture(p, 'chat')
   await click('Close')
   await click('Shop')
-  await capture(p, 'shop')
-  await click('Heart glasses')
+  const mirror = p.getByTestId('shop-preview')
+  const portrait = mirror.locator('svg')
+  await portrait.waitFor()
+  const original = await portrait.innerHTML()
+  const previews = new Set()
+  for (const item of ['Shades', 'Headphones', 'Star glasses', 'Bow tie', 'Heart glasses']) {
+    await click(item)
+    await see('Cancel')
+    const drawing = await portrait.innerHTML()
+    assert.notEqual(drawing, original, item)
+    assert.equal(await mirror.locator('img, image').count(), 0)
+    previews.add(drawing)
+    if (item === 'Shades') await capture(p, 'shop')
+    if (item !== 'Heart glasses') {
+      await click('Cancel')
+      assert.equal(await portrait.innerHTML(), original)
+    }
+  }
+  assert.equal(previews.size, 5)
   await click('Buy for 5 km')
   await see('6.6 km to spend')
   await click('Bow tie')

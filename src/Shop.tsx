@@ -1,10 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import { Burst } from './Motion'
+import { Burst, feedback, Float, native, Paused, Reduced } from './Motion'
 import { Spark } from './Sky'
 import { Emblem } from './Emblem'
-import { useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { View, Animated, PanResponder, Platform } from 'react-native'
-import { feedback, Float } from './Motion'
 import { Check } from 'lucide-react-native'
 import Svg, { Rect, Path, Circle } from 'react-native-svg'
 import { Title } from './Leaderboard'
@@ -110,6 +109,26 @@ export function Shop() {
   const { me, s, send, open } = useApp(),
     { w, height, bottom, top } = useSize(),
     [tryOn, set] = useState(-1)
+  const reduced = useContext(Reduced)
+  const paused = useContext(Paused)
+  const nod = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    if (tryOn < 0 || paused || reduced) {
+      nod.setValue(0)
+      return
+    }
+    nod.setValue(1)
+    const animation = Animated.spring(nod, {
+      toValue: 0,
+      stiffness: 230,
+      damping: 13,
+      mass: 0.8,
+      isInteraction: false,
+      useNativeDriver: native,
+    })
+    animation.start()
+    return () => animation.stop()
+  }, [nod, paused, reduced, tryOn])
   const d = Math.max(130, Math.min(w, (height - bottom - top - 222) / 1.48)),
     owned = s.owned.includes(tryOn),
     equipped = me.gear === tryOn
@@ -174,7 +193,7 @@ export function Shop() {
             ))}
           </View>
         </Pop>
-        <Pop key={tryOn} style={{ marginTop: -d * 0.03, ...center }}>
+        <Pop style={{ marginTop: -d * 0.03, ...center }}>
           <View
             style={{
               position: 'absolute',
@@ -185,7 +204,7 @@ export function Shop() {
               backgroundColor: '#6b260f19',
             }}
           />
-          {tryOn >= 0 && <Burst size={d * 0.55} />}
+          {tryOn >= 0 && <Burst key={tryOn} size={d * 0.55} />}
           <View style={{ position: 'absolute', top: d * 0.21, left: -d * 0.055 }}>
             <Float lift={9}>
               <Spark color="#ff8658" size={28} />
@@ -197,14 +216,30 @@ export function Shop() {
             </Float>
           </View>
           <Float seed={3} lift={6}>
-            <Face size={d * 0.64} p={me} gear={tryOn === -1 ? me.gear : tryOn} />
+            <Animated.View
+              testID="shop-preview"
+              style={{
+                transform: [
+                  { translateY: Animated.multiply(nod, 6) },
+                  {
+                    rotate: nod.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: ['0deg', tryOn % 2 ? '5deg' : '-5deg'],
+                    }),
+                  },
+                  { scale: nod.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) },
+                ],
+              }}
+            >
+              <Face size={d * 0.64} p={me} gear={tryOn === -1 ? me.gear : tryOn} />
+            </Animated.View>
           </Float>
         </Pop>
       </View>
       <View style={{ ...row, ...center, height: 60, gap: 8, paddingHorizontal: 12 }}>
         {tryOn === -1 ? (
           <T color={muted} size={15}>
-            Tap or drag something onto your face
+            Tap an item or drag it down to try it on
           </T>
         ) : (
           <>

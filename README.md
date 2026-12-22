@@ -25,6 +25,14 @@ The mascot has a new lime hat, a brighter expression and a turquoise background 
 
 Android 8 and later can apply a launcher shape directly to the artwork. On supported Android 13+ launchers, the themed version follows your wallpaper colours. Android 7 uses the fallback icon.
 
+### Try a look in the shop
+
+Tap a pair of glasses, headphones or the bow tie to preview it before spending any distance. Try a character who already wears glasses. The new frames replace the original pair and follow the tilt of the face. Tap **Cancel** to restore your previous look.
+
+<p align="center">
+  <a href="docs/screenshots/wardrobe.webp"><img src="docs/screenshots/wardrobe.webp" width="580" alt="All eight characters, each shown with five accessories and a badge"></a>
+</p>
+
 ### Install or update
 
 1. On an **ARM64 phone running Android 7 or later**, sign in to GitHub with repository access and open [Beta 2](https://github.com/Allen739/campuspal/releases/tag/v1.0.1-beta.2). Choose **CampusPal-1.0.1-arm64.apk** under **Assets**. Invited testers without repository access can get the signed APK from their organizer.
@@ -37,11 +45,11 @@ The release APK connects to [the hosted CampusPal service](https://campuspal-10t
 
 <p align="center">
   <img src="docs/screenshots/welcome.png" width="30%" alt="CampusPal welcome screen with the new mascot">
-  <img src="docs/screenshots/voyage.gif" width="30%" alt="Collect a spark, open the postcard and visit Baobab Bay">
+  <img src="docs/screenshots/bay.png" width="30%" alt="First destination at Baobab Bay">
   <img src="docs/screenshots/garden.png" width="30%" alt="Cherry trees and a pond in Koi Garden">
 </p>
 
-Tap **Focus** and try the one-time 15-second breather. When the timer ends, collect your spark and tap **Visit Baobab Bay**. Tap the world name to preview the next island or the paintbrush to change your cottage colour. The clip above shortens the countdown for playback.
+Tap **Focus** and try the one-time 15-second breather. When the timer ends, collect your spark and tap **Visit Baobab Bay**. Tap the world name to preview the next island or the paintbrush to change your cottage colour.
 
 | Activity | Sparks for your circle |
 | --- | ---: |
@@ -118,6 +126,7 @@ For a phone, stop the web development server and run `npm run dev`. Scan the QR 
 | [React Native app](App.tsx) | Expo builds the Android, iOS and web clients. The [hosted web app](https://campuspal-10t1.onrender.com/) runs the exported web client. |
 | [API](server/index.mjs) | The Node.js server serves the web export, checks circle membership and records activity. [Storage](server/storage.mjs) uses SQLite locally or PostgreSQL when configured. |
 | [Worlds](src/journey.ts) | Shared rules calculate destinations. [The atlas](src/Atlas.tsx) previews islands and [the map](src/Map.tsx) displays people and places. |
+| [Character artwork](src/Pal.tsx) | The map, shop, chats and profiles share a portrait component. [Accessories](src/Wearables.tsx) and [badges](src/Badge.tsx) use the same vector artwork in previews and on the character. |
 | [Icon configuration](app.json) | Android combines a [transparent foreground](assets/adaptive-foreground.png) with a solid background. The [themed layer](assets/adaptive-monochrome.png) supplies the silhouette. The [startup screen](plugins/withLauncherSplash.js) reuses the launcher art. |
 
 ### Verify a change
@@ -128,6 +137,8 @@ npm run verify
 ```
 
 This checks formatting and TypeScript, runs the Node tests with SQLite and embedded PostgreSQL, exports all three clients and exercises the web app against an isolated API. The screenshots use test accounts and simulated GPS. Test GPS, haptics and launcher behaviour on a physical phone before wider distribution.
+
+To check motion, run `MEASURE_MOTION=1 npm run test:ui`. The browser test samples frame intervals in Koi Garden and on a map with eight members. Compare runs on the same machine. For Android, profile the release build on a phone. Try each accessory with reduced motion on and off. The preview uses a native spring for the nod and skips it when motion is reduced. Only larger portraits blink, keeping small map markers still.
 
 Changing an installed launcher icon requires a new native build. Keep the signing key private, increase the Android version code and check that the new APK installs over the previous release. See [hosting and native builds](docs/deployment.md) and [contributing](CONTRIBUTING.md).
 
@@ -140,4 +151,4 @@ Changing an installed launcher icon requires a new native build. Keep the signin
 
 ## Design credit
 
-[Designer_Elo’s interaction study](https://x.com/Designer_Elo/status/2134952866984894897) inspired the visual direction. Some friend and badge stickers were extracted from the supplied recording. The campus illustrations, main character, storefront and controls were built separately. The source recording and its chat photos are excluded. Confirm artwork rights or replace the reference-derived stickers before public distribution.
+[Designer_Elo’s interaction study](https://x.com/Designer_Elo/status/2134952866984894897) inspired the visual direction. CampusPal’s eight characters, accessories and achievement badges are drawn in code with `react-native-svg`. The illustrated campus backgrounds and launcher artwork use separate image assets.

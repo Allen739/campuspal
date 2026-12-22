@@ -1,9 +1,10 @@
 import { Reduced } from './Motion'
-import { Pal } from './Pal'
+export { Face, faces } from './Pal'
+export { Badge } from './Badge'
+export { Accessory } from './Wearables'
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import {
   Animated,
-  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -23,29 +24,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronDown } from 'lucide-react-native'
 import { BlurView } from 'expo-blur'
-import Svg, { Path, Circle, Rect, G } from 'react-native-svg'
 import type { Person, Snapshot } from './model'
-export const faces = [
-  null,
-  require('../assets/callum.png'),
-  require('../assets/priya.png'),
-  require('../assets/leo.png'),
-  require('../assets/joan.png'),
-  require('../assets/tola.png'),
-  require('../assets/marcus.png'),
-  require('../assets/mina.png'),
-]
-export const stickers = [
-  require('../assets/snail.png'),
-  require('../assets/frog.png'),
-  require('../assets/bird.png'),
-  require('../assets/steps.png'),
-  require('../assets/dog.png'),
-  require('../assets/bunny.png'),
-  require('../assets/duck.png'),
-  require('../assets/night.png'),
-  require('../assets/love.png'),
-]
 export const ink = '#131315',
   green = '#c6ef42',
   muted = '#71717a',
@@ -297,98 +276,6 @@ export function Pop({
       {children}
     </Animated.View>
   )
-}
-export function Accessory({ id, size }: { id: number; size: number }) {
-  if (id < 0) return null
-  const path =
-    id === 3
-      ? 'M14 34C-4 19 13 11 20 20C28 10 43 22 20 37Z'
-      : id === 4
-        ? 'M20 10L25 20 37 22 28 30 30 42 20 36 9 42 12 30 3 22 15 20Z'
-        : 'M7 26a13 15 0 1 0 26 0a13 15 0 1 0-26 0'
-  const c = ['#f03074', '#151520', '#504dcb', '#fb4275', '#efa805'][id]!
-  return (
-    <Svg width={size} height={size * 0.56} viewBox="0 0 100 56">
-      {id === 0 ? (
-        <G stroke="white" strokeWidth={3}>
-          <Path d="M50 28L10 8Q1 28 10 48L50 28L90 8Q99 28 90 48Z" fill={c} />
-          <Circle cx={50} cy={28} r={12} fill="#be175d" />
-          {[16, 28, 72, 84].map((x) => (
-            <Circle key={x} cx={x} cy={28} r={2} fill="white" />
-          ))}
-        </G>
-      ) : id === 2 ? (
-        <G stroke="white" strokeWidth={2}>
-          <Path d="M9 39C9 -9 91 -9 91 39" fill="none" stroke="#534cbf" strokeWidth={6} />
-          {[3, 79].map((x) => (
-            <Rect key={x} x={x} y={28} width={18} height={26} rx={7} fill="#ff522f" />
-          ))}
-        </G>
-      ) : (
-        <G
-          stroke={c}
-          strokeWidth={3}
-          fill={id === 1 ? '#363642' : id === 3 ? '#ffbbd6' : '#fff2ab'}
-        >
-          <Path d="M0 20L100 20" />
-          {[10, 50].map((x) => (
-            <G key={x} x={x}>
-              <Path d={path} stroke="white" strokeWidth={7} />
-              <Path d={path} />
-              <Path d="M14 25L19 20" stroke="white" strokeLinecap="round" />
-            </G>
-          ))}
-        </G>
-      )}
-    </Svg>
-  )
-}
-export function Face({
-  p,
-  size = 60,
-  gear,
-}: {
-  p: Pick<Person, 'face'> & Partial<Person>
-  size?: number
-  gear?: number
-}) {
-  const item = gear ?? p.gear ?? -1
-  return (
-    <View style={{ width: size, height: size }}>
-      {p.face === 0 ? (
-        <Pal size={size} flower={(p.wear ?? -1) === -1} />
-      ) : (
-        <Image source={faces[p.face]} resizeMode="contain" style={{ width: size, height: size }} />
-      )}
-      {p.wear != null && p.wear >= 0 && (
-        <Image
-          source={stickers[p.wear]}
-          resizeMode="contain"
-          style={{
-            position: 'absolute',
-            width: size * 0.31,
-            height: size * 0.31,
-            top: size * (p.face === 0 ? 0.12 : 0.04),
-            right: size * 0.21,
-          }}
-        />
-      )}
-      {item >= 0 && (
-        <View
-          style={{
-            position: 'absolute',
-            left: size * (item === 2 ? -0.05 : item === 0 ? 0.3 : 0.13),
-            top: size * (item === 2 ? 0.02 : item === 0 ? 0.8 : p.face === 0 ? 0.42 : 0.31),
-          }}
-        >
-          <Accessory size={size * (item === 2 ? 1.1 : item === 0 ? 0.42 : 0.74)} id={item} />
-        </View>
-      )}
-    </View>
-  )
-}
-export function Badge({ id, size }: { id: number; size: number }) {
-  return <Image source={stickers[id]} resizeMode="contain" style={{ width: size, height: size }} />
 }
 export function Sheet({
   children,
