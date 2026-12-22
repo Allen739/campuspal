@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { View, KeyboardAvoidingView, ScrollView, Platform } from 'react-native'
+import { Image, View, KeyboardAvoidingView, ScrollView, Platform } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { StatusBar } from 'expo-status-bar'
 import { connect } from './api'
 import { Float, feedback } from './Motion'
-import { Button, Field, Face, T, green, center, useSize } from './ui'
+import { Button, Field, T, green, center, useSize } from './ui'
 
 export function Connect({ onReady }: { onReady: () => void }) {
   const [input, edit] = useState(''),
@@ -45,7 +45,7 @@ export function Connect({ onReady }: { onReady: () => void }) {
         >
           <View style={center}>
             <Float lift={9}>
-              <Face p={{ face: 0 }} size={134} />
+              <Image source={require('../assets/mascot.png')} style={{ width: 134, height: 134 }} />
             </Float>
           </View>
           <T size={35} color="white" bold={3}>

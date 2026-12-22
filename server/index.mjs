@@ -652,6 +652,7 @@ export function createApp(
           '.js': 'application/javascript',
           '.html': 'text/html',
           '.png': 'image/png',
+          '.ico': 'image/x-icon',
           '.ttf': 'font/ttf',
           '.css': 'text/css',
           '.jpg': 'image/jpeg',

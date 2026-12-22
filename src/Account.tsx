@@ -139,7 +139,14 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
                 </View>
               )}
               <Float seed={i} lift={7}>
-                <Face p={{ face: face! }} size={d! * k} />
+                {face === 0 ? (
+                  <Image
+                    source={require('../assets/mascot.png')}
+                    style={{ width: d! * k, height: d! * k }}
+                  />
+                ) : (
+                  <Face p={{ face: face! }} size={d! * k} />
+                )}
               </Float>
               {(i === 1 || i === 0 || i === 2) && height > 670 && (
                 <View

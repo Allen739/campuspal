@@ -2,17 +2,24 @@
   "expo": {
     "name": "CampusPal",
     "slug": "campuspal",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.allen739.campuspal"
     },
     "android": {
-      "package": "com.allen739.campuspal"
+      "package": "com.allen739.campuspal",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundColor": "#59DEEF",
+        "monochromeImage": "./assets/adaptive-monochrome.png"
+      }
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       [
@@ -29,7 +36,8 @@
           "photosPermission": "Choose a photo to send in a private chat."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/withLauncherSplash"
     ],
     "icon": "./assets/icon.png",
     "orientation": "portrait"

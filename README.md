@@ -1,67 +1,76 @@
 <p align="center">
-  <img src="docs/screenshots/cover.jpg" width="100%" alt="CampusPal · Walk, focus and discover new worlds with your circle">
+  <img src="docs/screenshots/cover.jpg" width="100%" alt="CampusPal. Walk, focus and discover new worlds with your circle.">
 </p>
 
 <p align="center">
-  React Native · Expo SDK 58 · TypeScript · Node.js 24 · SQLite · PostgreSQL
+  <strong><a href="https://github.com/Allen739/campuspal/releases/download/v1.0.1-beta.2/CampusPal-1.0.1-arm64.apk">Download the Android beta</a></strong> ·
+  <a href="https://campuspal-10t1.onrender.com/">Open the web app</a> ·
+  <a href="#quick-start">Run locally</a> ·
+  <a href="docs/deployment.md">Deploy</a>
 </p>
+
+# CampusPal
+
+CampusPal turns walks and study breaks into a shared adventure for a private circle of up to 32 people. Walk to class or finish a focus timer and your circle earns sparks. The first spark takes everyone from Campus Green to Baobab Bay. Two more open Koi Garden.
+
+Everyone unlocks the same islands, even when friends are on different schedules. Each person chooses where to explore, how to decorate their cottage and when to meet up.
+
+## Android beta 2 · 1.0.1
+
+The mascot has a new lime hat, a brighter expression and a turquoise background that fills the shape your launcher chooses. The same face welcomes you in the app and on the teaser page.
 
 <p align="center">
-  <a href="#android-beta">Android beta</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#the-atlas">Worlds</a> ·
-  <a href="docs/local-development.md">Local development</a> ·
-  <a href="docs/deployment.md">Deployment</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <img src="docs/screenshots/launcher.png" width="692" alt="Preview of the new CampusPal icon in a circle, a rounded square, a themed circle and at home screen size">
 </p>
 
-A little boat is waiting on the lake at **Campus Green**. One spark takes your circle to **Baobab Bay**. You can earn it in 15 seconds. Later, a friend walks to class and another settles down to study. By the time you come back, the circle might have opened **Koi Garden**.
+Android 8 and later can apply a launcher shape directly to the artwork. On supported Android 13+ launchers, the themed version follows your wallpaper colours. Android 7 uses the fallback icon.
 
-CampusPal gives a private group of up to 32 people a shared illustrated world. You can start on your own. Discoveries belong to everyone and each person chooses where to visit. You can spend kilometres on glasses, send gifts and take days off without losing a single island.
+### Install or update
+
+1. On an **ARM64 phone running Android 7 or later**, sign in to GitHub with repository access and open [Beta 2](https://github.com/Allen739/campuspal/releases/tag/v1.0.1-beta.2). Choose **CampusPal-1.0.1-arm64.apk** under **Assets**. Invited testers without repository access can get the signed APK from their organizer.
+2. Open the APK. If you installed Beta 1, choose **Update**. Keep the existing installation in place. This build uses the same package and signing key.
+3. Choose **Create a circle** or **Join with a code**. Returning users can sign in to their existing accounts. Keep your circle code private.
+
+The release APK connects to [the hosted CampusPal service](https://campuspal-10t1.onrender.com/) automatically. The first connection may take a minute after the service has been idle. If a custom build asks for a server address, confirm it with your organizer before signing in.
+
+## Your first island
 
 <p align="center">
-  <img src="docs/screenshots/welcome.png" width="30%" alt="CampusPal by night">
-  <img src="docs/screenshots/voyage.gif" width="30%" alt="From a short focus session to collecting a spark, opening the postcard and visiting Baobab Bay">
-  <img src="docs/screenshots/garden.png" width="30%" alt="A visit to Koi Garden">
+  <img src="docs/screenshots/welcome.png" width="30%" alt="CampusPal welcome screen with the new mascot">
+  <img src="docs/screenshots/voyage.gif" width="30%" alt="Collect a spark, open the postcard and visit Baobab Bay">
+  <img src="docs/screenshots/garden.png" width="30%" alt="Cherry trees and a pond in Koi Garden">
 </p>
 
-<p align="center"><em>The first crossing, recorded in the app with the countdown shortened for playback.</em></p>
+Tap **Focus** and try the one-time 15-second breather. When the timer ends, collect your spark and tap **Visit Baobab Bay**. Tap the world name to preview the next island or the paintbrush to change your cottage colour. The clip above shortens the countdown for playback.
 
-## Android beta
+| Activity | Sparks for your circle |
+| --- | ---: |
+| First 15-second breather | 1 |
+| Every 100 m walked | 1 |
+| 5 minutes of focus | 2 |
+| 15 minutes of focus | 6 |
+| 25 minutes of focus | 10 |
 
-Install the signed ARM64 APK shared by your organizer. If the app asks for a server, paste the organizer’s HTTPS Render address. Then choose **Create a circle** or **Join with a code**. The server address connects everyone to the same installation. The private code selects your group.
+Unused metres carry over to your next walk. A focus timer can finish while your phone is locked. Return to collect the reward. Ending the session early discards it. You can walk or focus on one account at a time.
 
-The first request can take a minute when the free service has been idle. For hosting, signing and phone testing, see the [beta guide](docs/deployment.md#private-android-beta).
+### Explore with friends
 
-## Quick start
-
-Use **Node.js 24** and npm. From the repository root, run the following commands.
-
-```sh
-npm ci
-npm run dev
-```
-
-Open the QR code in an Expo SDK 58 compatible client on the same trusted Wi-Fi. This starts Metro on port 8081 and the local API on 8787. SQLite initializes automatically.
-
-For a browser, run `npm run dev:web` and open [localhost:8081](http://localhost:8081). Use a private window for a second account. See [local development](docs/local-development.md) for phone networking, emulators and troubleshooting.
-
-## The first crossing
+- **Meet up** by choosing a campus spot, activity and time window. The map pin shows your chosen spot. You can add a precise location to a private walk invitation.
+- **Walk together** by accepting an invitation in Chats. Start recording on each phone and keep CampusPal open for GPS. Each person earns their own distance.
+- **Spend your kilometres** on accessories or gifts. Purchases leave your [weekly distance ranking](docs/screenshots/leaderboard.png) and shared sparks intact.
 
 <p align="center">
-  <img src="docs/screenshots/focus.png" width="30%" alt="Choose a quick breather or a longer focus timer">
-  <img src="docs/screenshots/reward.png" width="30%" alt="An unlock postcard with the new island and a button to visit it">
-  <img src="docs/screenshots/bay.png" width="30%" alt="The harbour, cottage and lighthouse of Baobab Bay">
+  <a href="docs/screenshots/map.png">Campus by day</a> ·
+  <a href="docs/screenshots/night.png">Campus at night</a> ·
+  <a href="docs/screenshots/badges.png">Badges</a> ·
+  <a href="docs/screenshots/shop.png">Shop</a> ·
+  <a href="docs/screenshots/gift.png">Gifts</a> ·
+  <a href="docs/screenshots/week.png">Weekly recap</a>
 </p>
 
-1. **Create a circle** and choose your character. A friend can join with the code in your profile.
-2. Tap **Focus** and start the 15-second breather. Follow your pal as the rings expand and settle. Collect the spark and tap **Visit Baobab Bay**.
-3. Tap the **paintbrush** to choose a cottage colour. Drag to explore, zoom in or switch to night. Tap the **wind** icon to start another focus session.
-4. Open the **world name** on the map. Tap a locked destination for a preview. Two more sparks open Koi Garden, so a five-minute focus session or 200 m of walking will take you there.
+<details>
+<summary><strong>See the full island guide and unlock thresholds</strong></summary>
 
-Focus works without GPS. Once a timer starts, you can put your phone away and return later to collect. The server checks the deadline and accepts one claim. Ending early discards that session. A walk and a focus timer cannot run together on the same account.
-
-## The atlas
 
 <p align="center">
   <img src="docs/screenshots/atlas.png" width="30%" alt="World atlas showing progress and previews">
@@ -69,7 +78,7 @@ Focus works without GPS. Once a timer starts, you can put your phone away and re
   <img src="docs/screenshots/beyond.png" width="30%" alt="A numbered island beyond the named worlds">
 </p>
 
-| Your circle reaches | Destination | Look for |
+| Circle sparks | Destination | Look for |
 | ---: | --- | --- |
 | 0 | Campus Green | Familiar meeting spots and the little boat |
 | 1 | Baobab Bay | A lighthouse between the baobabs |
@@ -83,51 +92,44 @@ Focus works without GPS. Once a timer starts, you can put your phone away and re
 | 240 | Moonflower Isle | A flower on a violet shore |
 | 300 and every 60 sparks after | Numbered islands | Variations on the nine landscapes beyond campus |
 
-**How sparks add up** · Every 100 m recorded by a member adds one spark. Leftover metres carry over to their next walk. The one-time breather gives one spark. Focus sessions of 5, 15 and 25 minutes give 2, 6 and 10 sparks. No streak is required.
 
 As the circle approaches each crossing, details appear in the newest world, from flowers and bunting to floating lanterns. Earlier destinations stay open. After Moonflower Isle, a stable number picks a landscape and varies details such as the coastline, tree positions or skyline. There is no final level. These later worlds reuse the illustrated settings.
 
-## A real break with friends
+</details>
 
-<p align="center">
-  <img src="docs/screenshots/leaderboard.png" width="30%" alt="Weekly distance rankings and character podiums">
-  <img src="docs/screenshots/badges.png" width="30%" alt="A collectible walking badge">
-  <img src="docs/screenshots/shop.png" width="30%" alt="Try on accessories in the shop">
-</p>
+## Quick start
 
-- **Meet up.** Tap your availability pill to choose a spot, an activity and a time window. A pin represents a chosen campus spot in every world. The illustration is a social map. For directions, add a landmark or share an optional precise pin privately in a walk invitation.
-- **Walk together.** Accept an invitation in Chats and start recording on each phone. Keep CampusPal open for foreground GPS. Each member earns their own distance. A 1 km walk gives 10 sparks to the circle and 1 km to spend in the shop.
-- **Make your pal yours.** Wear a badge, try an accessory or send a friend a gift. The leaderboard uses distance walked, so shopping never reduces your rank.
+Use Node.js 24 and npm. From the root of this repository, run the following commands.
 
-<p align="center">
-  <a href="docs/screenshots/map.png">Campus by day</a> ·
-  <a href="docs/screenshots/night.png">Campus at night</a> ·
-  <a href="docs/screenshots/gift.png">Gifting</a> ·
-  <a href="docs/screenshots/week.png">Weekly recap</a>
-</p>
+```sh
+npm ci
+npm run dev:web
+```
 
-## How it works
+Open [localhost:8081](http://localhost:8081). The API runs on port 8787 and creates a local SQLite database on first use. To test two accounts, open a private browser window for the second one.
 
-| Area | Implementation |
+For a phone, stop the web development server and run `npm run dev`. Scan the QR code with an Expo SDK 58 compatible client on the same trusted network. See [local development](docs/local-development.md) for emulators, network setup and troubleshooting.
+
+### What runs where
+
+| Part | Purpose |
 | --- | --- |
-| Progression | [Journey rules](src/journey.ts) calculate thresholds and destinations from the total in constant space. [World storage](server/worlds.sql) imports existing walks once. |
-| Worlds | [Island](src/Island.tsx) and [Districts](src/Districts.tsx) draw the scenery in SVG. [Map](src/Map.tsx) layers the avatars, camera and controls. [Atlas](src/Atlas.tsx) handles previews, travel, paint and timers. |
-| Motion | [Motion](src/Motion.tsx) shares a clock across map markers. Static scenery is memoized. Ambient loops pause behind sheets and in the background. System reduced motion keeps controls and destinations usable. |
-| Activity | [Walk](src/Walk.tsx) manages local tracking. [Shared rules](src/model.ts) filter location samples and calculate the weekly recap. |
-| Sync | [App](App.tsx) listens for circle updates in the foreground. [API](server/index.mjs) checks membership, awards sparks and saves totals transactionally. [Storage](server/storage.mjs) supports local SQLite and hosted PostgreSQL. |
+| [Standalone teaser](index.html) | Open the file directly for an offline tour. It has no signup form and stores no waitlist entries. |
+| [React Native app](App.tsx) | Expo builds the Android, iOS and web clients. The [hosted web app](https://campuspal-10t1.onrender.com/) runs the exported web client. |
+| [API](server/index.mjs) | The Node.js server serves the web export, checks circle membership and records activity. [Storage](server/storage.mjs) uses SQLite locally or PostgreSQL when configured. |
+| [Worlds](src/journey.ts) | Shared rules calculate destinations. [The atlas](src/Atlas.tsx) previews islands and [the map](src/Map.tsx) displays people and places. |
+| [Icon configuration](app.json) | Android combines a [transparent foreground](assets/adaptive-foreground.png) with a solid background. The [themed layer](assets/adaptive-monochrome.png) supplies the silhouette. The [startup screen](plugins/withLauncherSplash.js) reuses the launcher art. |
 
-The atlas renders five rows at a time. The app constructs the current landscape and, when requested, a preview. The database keeps a circle total and one explorer row per member. Unlocking another island requires no new map download or stored island history.
-
-## Run the checks
+### Verify a change
 
 ```sh
 npx playwright install chromium
 npm run verify
 ```
 
-Verification checks formatting and types, runs Node tests including SQLite migration and embedded PostgreSQL, exports Android, iOS and web, and exercises the browser app against an isolated API. The screenshots here come from that flow with test accounts and simulated GPS. A fresh installation starts empty.
+This checks formatting and TypeScript, runs the Node tests with SQLite and embedded PostgreSQL, exports all three clients and exercises the web app against an isolated API. The screenshots use test accounts and simulated GPS. Test GPS, haptics and launcher behaviour on a physical phone before wider distribution.
 
-For a motion sample and screenshots in a POSIX shell, run `MEASURE_MOTION=1 CAPTURE_DIR=screenshots npm run test:ui`. The optional sample counts animation frame callbacks over three seconds in Koi Garden. Use release builds on physical phones to assess device frame pacing, battery use, haptics and GPS.
+Changing an installed launcher icon requires a new native build. Keep the signing key private, increase the Android version code and check that the new APK installs over the previous release. See [hosting and native builds](docs/deployment.md) and [contributing](CONTRIBUTING.md).
 
 ## Privacy and release status
 
