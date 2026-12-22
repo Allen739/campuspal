@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Allen739/campuspal/releases/download/v1.0.1-beta.2/CampusPal-1.0.1-arm64.apk">Download the Android beta</a></strong> ·
+  <strong><a href="https://github.com/Allen739/campuspal/releases/download/v1.0.1-beta.2/CampusPal-1.0.1-arm64.apk">Download the previous Android beta</a></strong> ·
   <a href="https://campuspal-10t1.onrender.com/">Open the web app</a> ·
   <a href="#quick-start">Run locally</a> ·
   <a href="docs/deployment.md">Deploy</a>
@@ -15,7 +15,34 @@ CampusPal turns walks and study breaks into a shared adventure for a private cir
 
 Everyone unlocks the same islands, even when friends are on different schedules. Each person chooses where to explore, how to decorate their cottage and when to meet up.
 
-## Android beta 2 · 1.0.1
+> **Preview of 1.1** · The trail and passport previews show the development build. The linked Android download still installs Beta 2. The new experience requires the updated API and a newly signed build. See [how to enable updates and notifications](docs/deployment.md#from-beta-2-to-over-the-air-updates).
+
+## Explore on foot
+
+Tap **Explore on foot** on the map. Use the arrows to move your character, drag the scenery to look around or pick a destination under **All stops**. Your pal follows the connecting paths. Every island saves your position and its own 15 passport stamps. Explore without sharing a location or turning on GPS.
+
+<p align="center">
+  <img src="docs/screenshots/sakura.png" width="36%" alt="Crossing the koi pond at Sakura Pagoda">
+  <img src="docs/screenshots/citytrail.png" width="36%" alt="Exploring Neon Crossing beside the Midnight Line train">
+</p>
+
+### A postcard for a friend
+
+The wind scattered three letters. Open **Letters** to see where they landed, travel to all three stops and send the island’s illustrated postcard in chat. A new route arrives each day at midnight UTC. Every stop on the way counts toward your passport. On each island, three different stops give your pal a scarf, seven bring a sunbird and all fifteen earn a crown.
+
+### Make a plan and earn a badge
+
+Tap the **paper plane** on the main map to invite someone to study, walk, grab coffee or have lunch. When you’re the first person in the circle, the plane lets you share an invite code. On configured phones, choose which messages, gifts and plans should send alerts in your profile.
+
+There are **18 badges**. Nine reward things you do beyond walking. Try a focus session, confirm a plan, paint your cottage roof, spend saved distance on a gift or visit the trails of three islands. Open **Leaderboard → Badges** to check progress, wear a favourite or show it to a friend.
+
+<p align="center">
+  <img src="docs/screenshots/passport.png" width="36%" alt="Campus Green passport after visiting three stops">
+  <img src="docs/screenshots/badges.png" width="36%" alt="First steps badge with options to wear it or show a friend">
+</p>
+
+<details>
+<summary><strong>Previous Android release · Beta 2 · 1.0.1</strong></summary>
 
 The mascot has a new lime hat, a brighter expression and a turquoise background that fills the shape your launcher chooses. The same face welcomes you in the app and on the teaser page.
 
@@ -41,6 +68,8 @@ Tap a pair of glasses, headphones or the bow tie to preview it before spending a
 
 The release APK connects to [the hosted CampusPal service](https://campuspal-10t1.onrender.com/) automatically. The first connection may take a minute after the service has been idle. If a custom build asks for a server address, confirm it with your organizer before signing in.
 
+</details>
+
 ## Your first island
 
 <p align="center">
@@ -59,7 +88,9 @@ Tap **Focus** and try the one-time 15-second breather. When the timer ends, coll
 | 15 minutes of focus | 6 |
 | 25 minutes of focus | 10 |
 
-Unused metres carry over to your next walk. A focus timer can finish while your phone is locked. Return to collect the reward. Ending the session early discards it. You can walk or focus on one account at a time.
+For real walks, choose **GPS walk**, allow location access and keep CampusPal open. The tracker shows how far you are from your next spark. Finish to save the distance. For example, 65 m today and 35 m tomorrow earn one spark together. Moving your character on a trail never adds GPS distance.
+
+A focus timer can finish while your phone is locked. Return to collect the reward. Ending the session early discards it. You can walk or focus on one account at a time.
 
 ### Explore with friends
 
@@ -125,7 +156,7 @@ For a phone, stop the web development server and run `npm run dev`. Scan the QR 
 | [Standalone teaser](index.html) | Open the file directly for an offline tour. It has no signup form and stores no waitlist entries. |
 | [React Native app](App.tsx) | Expo builds the Android, iOS and web clients. The [hosted web app](https://campuspal-10t1.onrender.com/) runs the exported web client. |
 | [API](server/index.mjs) | The Node.js server serves the web export, checks circle membership and records activity. [Storage](server/storage.mjs) uses SQLite locally or PostgreSQL when configured. |
-| [Worlds](src/journey.ts) | Shared rules calculate destinations. [The atlas](src/Atlas.tsx) previews islands and [the map](src/Map.tsx) displays people and places. |
+| [Worlds](src/journey.ts) | Shared rules calculate destinations. [The atlas](src/Atlas.tsx) previews each destination. [The map](src/Map.tsx) displays people and places. [The trail](src/world/Trail.tsx) handles travel and the passport. |
 | [Character artwork](src/Pal.tsx) | The map, shop, chats and profiles share a portrait component. [Accessories](src/Wearables.tsx) and [badges](src/Badge.tsx) use the same vector artwork in previews and on the character. |
 | [Icon configuration](app.json) | Android combines a [transparent foreground](assets/adaptive-foreground.png) with a solid background. The [themed layer](assets/adaptive-monochrome.png) supplies the silhouette. The [startup screen](plugins/withLauncherSplash.js) reuses the launcher art. |
 
@@ -147,8 +178,8 @@ Changing an installed launcher icon requires a new native build. Keep the signin
 - Circle members see shared discoveries. An active focus timer and the selected home colour belong to the account. Deletion removes personal progress. The circle keeps the aggregate sparks until its last member leaves.
 - The route stays in memory on the recording phone. The server stores completed walk summaries. Distance checks use elapsed time and speed limits. They cannot verify physical proximity or concentration.
 - Messages and photos are available to participants. Chat does not provide end-to-end encryption. Optional invitation coordinates expire with the meetup.
-- This repository includes a [Dockerfile](Dockerfile) and [EAS profiles](eas.json). Review the [deployment and release checks](docs/deployment.md) before distribution. Push notifications, institutional verification and password recovery are outside this build.
+- This repository includes a [Dockerfile](Dockerfile) and [EAS profiles](eas.json). Review the [deployment and release checks](docs/deployment.md) before distribution. Push alerts require [provider configuration](docs/deployment.md#circle-notifications) and opt-in on each device. Institutional verification and password recovery are outside this build.
 
 ## Design credit
 
-[Designer_Elo’s interaction study](https://x.com/Designer_Elo/status/2134952866984894897) inspired the visual direction. CampusPal’s eight characters, accessories and achievement badges are drawn in code with `react-native-svg`. The illustrated campus backgrounds and launcher artwork use separate image assets.
+[Designer_Elo’s interaction study](https://x.com/Designer_Elo/status/2134952866984894897) inspired the visual direction. CampusPal’s eight characters, accessories and achievement badges are drawn in code with `react-native-svg`. Campus Green and the walkable trails use layered vector illustrations. The perspective is 2.5D. The launcher uses separate image assets.

@@ -71,3 +71,26 @@ Deploy the API and bundled web client together. The native app needs the updated
 - On a physical Android phone and iPhone, test denied location access, a short outdoor walk, weak GPS, pause and resume, backgrounding, and recovery after connection loss.
 - Use two accounts to check invitation expiry, optional directions, private photo delivery, gifts, sign-out and deletion. Test large text and reduced motion.
 - Resolve artwork rights, moderation and abuse reporting, account recovery, privacy disclosures and retention before broader distribution. The current design assumes a small group of trusted invitees.
+
+## From Beta 2 to over-the-air updates
+
+The published 1.0.1 APK predates the updates and notification modules. A Git push cannot add native modules to that binary. Install one new signed build using the existing Android application ID and signing key. Version 1.1.0 uses version code 3. Confirm it is higher than every previously distributed code. Back up the signing key privately.
+
+1. Back up the hosted database. Deploy the new server before the mobile build. Check two test accounts against the deployed origin. Startup creates the trails, milestones, postcards, devices and deliveries tables. A trail belongs to one member and world. Virtual movement never earns walking distance.
+2. In Expo, create or identify the CampusPal project in the intended account. Set its public UUID as `EXPO_PUBLIC_PROJECT_ID` locally and in the matching Expo preview and production environments. Set `EXPO_PUBLIC_API_URL` to the correct HTTPS API origin for each. Keep these values consistent between builds and updates. [app.config.js](../app.config.js) uses the project ID to configure the update URL. Local development without it keeps OTA disabled.
+3. Use an EAS preview build, or set `CAMPUSPAL_CHANNEL=preview` for a locally signed native build. Keep the signing key from Beta 2. Import that key when switching to EAS Build. A new key cannot install over the existing APK. Inspect the public Expo config and verify the channel, runtime policy, URL and package identity before signing.
+4. In the GitHub repository, set the variable `EXPO_PUBLIC_PROJECT_ID` and the Actions secret `EXPO_TOKEN` for the intended project. A public UUID can appear in app config. The access token stays in CI. Protect the production environment with reviewers.
+5. Run **CampusPal Android update** manually on main with **preview**. For automatic preview publishing on main after client, source or artwork changes, set the repository variable `AUTO_PREVIEW=true`. The workflow runs verification first. Changes to server code require a server deployment. No automatic production release is configured.
+6. Launch the signed preview online, allow the update to download, then fully close and reopen. Confirm the intended change and check offline startup. Use **production** on the same tested commit only after checking the release. An incompatible fingerprint requires a new binary. To undo a compatible update, republish the previous known-good update to the affected channel from Expo.
+
+See [EAS Update setup](https://docs.expo.dev/eas-update/getting-started/) and [runtime versions](https://docs.expo.dev/eas-update/runtime-versions/).
+
+## Circle notifications
+
+Use a signed build configured for the same Expo project. Follow [Expo push setup](https://docs.expo.dev/push-notifications/push-notifications-setup/) to configure Firebase Cloud Messaging for Android or APNs for iOS. Supply the Android Firebase client file through the build environment as `GOOGLE_SERVICES_JSON` (file path). Keep the FCM service-account key and APNs credentials in the credentials manager.
+
+Set `CAMPUSPAL_PUSH=on` for the API. Set server-only `EXPO_ACCESS_TOKEN` when Expo push security is enabled. Use an always-on process for timely delivery. A sleeping free server cannot drain its queue. On each phone, open the profile and choose **Meetups and gifts**, **Direct messages**, or both. Android 13+ needs notification permission.
+
+- Use two different accounts on signed phones. Background the receiver. Send an invitation, tap the notification and confirm it opens the correct conversation. Accept and verify the sender receives confirmation. Repeat with a gift and a direct message. Verify disabled categories remain silent.
+- The server stores per-session tokens and preferences. The provider receives generic lock-screen text and numeric routing IDs. It receives no chat contents, coordinates or photo data. Unsent jobs expire after one hour. Ticket receipts are polled from 15 minutes after acceptance. Transient failures retry with backoff, so duplicate delivery is possible.
+- Signing out online removes that session’s registration. Deleting an account removes its subscriptions and pending jobs. Session expiry and invalid-device receipts are checked by the worker. Local sign-out while offline cannot revoke a remote session immediately. Re-enable notification preferences after signing back in.
