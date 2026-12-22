@@ -11,6 +11,7 @@
     "android": {
       "package": "com.allen739.campuspal",
       "versionCode": 2,
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "backgroundColor": "#59DEEF",

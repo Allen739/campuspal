@@ -334,6 +334,7 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
     [invite, toggle] = useState(false),
     [reply, quote] = useState<Message>(),
     [busy, wait] = useState(false)
+  const [linesHeight, resize] = useState(48)
   const lastTyped = useRef(0),
     input = useRef<React.ComponentRef<typeof TextInput>>(null)
   const messages = s.messages.filter((m) => m.src === p.id || m.dst === p.id)
@@ -352,7 +353,7 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
     wait(true)
     const result = await send('message', { to: p.id, kind, body, reply: reply?.id })
     if (result) {
-      if (kind === 'text') set('')
+      if (kind === 'text') set((current) => (current === body ? '' : current))
       quote(undefined)
       toggle(false)
     }
@@ -388,6 +389,7 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
         ref={ref}
         style={{ flex: 1 }}
         onLayout={end}
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 15, gap: 10, flexGrow: 1, justifyContent: 'flex-end' }}
       >
@@ -479,13 +481,21 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
               color: ink,
               fontFamily: 'Body',
               paddingHorizontal: 10,
-              height: 48,
+              height: text ? linesHeight : 48,
+              paddingVertical: 12,
+              lineHeight: 22,
             }}
+            multiline
+            onContentSizeChange={(e) =>
+              resize(Math.min(108, Math.max(48, Math.ceil(e.nativeEvent.contentSize.height) + 4)))
+            }
             placeholderTextColor="#96969e"
             placeholder={'Message ' + p.name}
             value={text}
-            editable={!busy}
-            onFocus={() => toggle(false)}
+            onFocus={() => {
+              toggle(false)
+              end()
+            }}
             ref={input}
             onChangeText={(value) => {
               set(value)
