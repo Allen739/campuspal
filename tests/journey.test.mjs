@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createApp } from '../server/index.mjs'
-import { destination, voyage, routes } from '../src/journey.ts'
+import { destination, voyage, routes, stampCount, deliveryRoute } from '../src/journey.ts'
 test('Every island has a next destination, including far beyond the authored route', () => {
   for (const i of [...routes.keys(), 8, 9, 10, 1000000]) {
     const here = destination(i)
@@ -35,6 +35,34 @@ test('Focus rewards and walks are atomic, private to a circle and permanent', as
     b = await signup('lee', a.state.code),
     c = await signup('joy')
   await post('travel', a.token, { island: 1 }, 400)
+  const visit = (from, spot, status = 200, island = 0) =>
+    post('discover', a.token, { from, spot, island }, status)
+  await visit(7, 0, 400)
+  await visit(7, 8, 400, 1)
+  await post('wear', a.token, { item: 11 }, 400)
+  const card = { kind: 'postcard', body: 0, to: b.state.id }
+  await post('message', a.token, card, 400)
+  const path = [7, 4, 1, 0, 3, 6, 9, 12, 13, 14, 11, 10, 7, 8, 5, 2]
+  for (let i = 1; i < path.length; i++) await visit(path[i - 1], path[i])
+  const walked = (await visit(5, 2)).state
+  assert.equal(walked.balance, 0)
+  assert.equal(walked.journey.total, 0)
+  assert.equal(stampCount(walked.journey.trail.stamps), 15)
+  assert.equal(walked.journey.delivery.pieces, 7)
+  assert.ok([11, 12, 13].every((i) => walked.earned[i]))
+  await post('wear', a.token, { item: 13 })
+  await post('message', a.token, { ...card, to: c.state.id }, 400)
+  await post('message', a.token, card)
+  assert.equal((await post('state', b.token)).state.messages.at(-1).kind, 'postcard')
+  assert.equal((await post('state', b.token)).state.journey.trail.stamps, 0)
+  now += 86400000
+  const fresh = (await post('state', a.token)).state.journey
+  assert.equal(fresh.trail.spot, 2)
+  assert.equal(fresh.delivery.pieces, 0)
+  assert.notDeepEqual(
+    deliveryRoute(0, fresh.delivery.day),
+    deliveryRoute(0, fresh.delivery.day - 1),
+  )
   await post('focus', a.token, { seconds: 1 }, 400)
   await post('focus', a.token, { seconds: 15 })
   const start = now

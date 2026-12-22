@@ -1,3 +1,5 @@
+import { Invite } from './src/Invite'
+import { Trail } from './src/world/Trail'
 import { useAlerts } from './src/Alerts'
 import { Connect } from './src/Connect'
 import { Atlas, CottageSheet, Preview, Focus, Reward } from './src/Atlas'
@@ -314,6 +316,11 @@ function Screen({
       {layer?.page === 'place' && <PlaceGroup id={layer.id!} notice={notice} />}
       {layer?.page === 'status' && <Status notice={notice} />}
       {layer?.page === 'profile' && <Profile token={token} notice={notice} />}
+      {layer?.page === 'trail' && <Trail notice={notice} key={s.journey.island} />}
+      {layer?.page === 'invite' && <Invite notice={notice} />}
+      {layer?.page === 'plan' && friend && (
+        <Chat key={'plan' + friend.id} p={friend} notice={notice} plan />
+      )}
       {layer?.page === 'chat' && friend && <Chat key={friend.id} p={friend} notice={notice} />}
       {layer?.page === 'badges' && <Badges start={layer.id ?? 2} notice={notice} />}
       {layer?.page === 'walk' && <Walk notice={notice} tracker={tracker} friend={layer.id} />}

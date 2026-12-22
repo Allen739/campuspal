@@ -1,7 +1,15 @@
+import { Green } from './world/Green'
 import { Emblem } from './Emblem'
 import { useEffect, useState, useRef, useContext } from 'react'
-import { View, Image, Animated, PanResponder, Platform } from 'react-native'
-import { Paintbrush, ZoomIn, ZoomOut, ArrowUpRight } from 'lucide-react-native'
+import { View, Animated, PanResponder, Platform } from 'react-native'
+import {
+  LocateFixed,
+  Compass,
+  Paintbrush,
+  ZoomIn,
+  ZoomOut,
+  ArrowUpRight,
+} from 'lucide-react-native'
 import {
   center,
   green,
@@ -44,7 +52,7 @@ const pins = [
   [0.45, 0.566],
 ] as const
 export function Campus({ meters = 0 }: { meters?: number }) {
-  const { me, s, open } = useApp(),
+  const { me, s, open, notify } = useApp(),
     { w, height, top, bottom, k } = useSize()
   const j = s.journey
   const arrival = useRef(new Animated.Value(1)).current
@@ -146,27 +154,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
           {j.island ? (
             <Island island={j.island} night={night} roof={j.roof} stage={stage} />
           ) : (
-            <>
-              <Image
-                source={require('../assets/campus.png')}
-                resizeMode="stretch"
-                style={{ width: '100%', height: '100%' }}
-              />
-              <Animated.Image
-                source={require('../assets/evening.png')}
-                resizeMode="stretch"
-                style={{
-                  position: 'absolute',
-                  width: '100%',
-                  height: '100%',
-                  opacity: tint.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0, 1],
-                    extrapolate: 'clamp',
-                  }),
-                }}
-              />
-            </>
+            <Green night={night} />
           )}
         </Animated.View>
         {!j.island && (
@@ -412,7 +400,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
               <Emblem name={night ? 'sun' : 'moon'} size={26} />
             </Animated.View>
           </Tap>
-          <Tap label="Recenter map" style={tool} onPress={() => reset(1)}>
+          <Tap label="Make a plan" style={tool} onPress={() => open({ page: 'invite' })}>
             <Emblem name="locate" size={25} />
           </Tap>
         </View>
@@ -425,6 +413,37 @@ export function Campus({ meters = 0 }: { meters?: number }) {
         {zoom === 1 ? <ZoomIn color={ink} size={20} /> : <ZoomOut color={ink} size={20} />}
       </Tap>
       <AtlasButton />
+      <Tap
+        label="Recenter map"
+        style={{ ...tool, position: 'absolute', right: 16, top: top + 125 }}
+        onPress={() => {
+          reset(1)
+          notify('Map centered')
+        }}
+      >
+        <LocateFixed size={21} color={ink} />
+      </Tap>
+      <Tap
+        label="Explore on foot"
+        onPress={() => open({ page: 'trail' })}
+        style={{
+          ...row,
+          gap: 7,
+          position: 'absolute',
+          top: top + 131,
+          left: 16,
+          paddingHorizontal: 13,
+          height: 43,
+          borderRadius: 22,
+          backgroundColor: ink,
+          boxShadow: '0 3px 9px #152e4226',
+        }}
+      >
+        <Compass size={20} color={green} />
+        <T size={14} bold={2} color="white">
+          {j.trail?.stamps ? 'Continue exploring' : 'Explore on foot'}
+        </T>
+      </Tap>
       <View
         style={{
           ...row,
@@ -529,7 +548,7 @@ export function Campus({ meters = 0 }: { meters?: number }) {
         >
           <Emblem name="walk" size={24} />
           <T color="white" bold={2} size={14}>
-            {s.walking ? distance(meters) : 'Walk'}
+            {s.walking ? distance(meters) : 'GPS walk'}
           </T>
         </Tap>
       </View>

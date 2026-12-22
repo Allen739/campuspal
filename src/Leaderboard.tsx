@@ -278,7 +278,9 @@ export function Leaderboard() {
             <T bold={3} size={20}>
               Badges
             </T>
-            <T color={muted}>{earned} of 9</T>
+            <T color={muted}>
+              {earned} of {awards.length}
+            </T>
           </View>
         </Tap>
         <ScrollView
@@ -301,17 +303,6 @@ export function Leaderboard() {
     </LinearGradient>
   )
 }
-const layout = [
-  [0.5, 0.255],
-  [0.195, 0.104],
-  [0.805, 0.104],
-  [0.5, 0.56],
-  [0.195, 0.405],
-  [0.805, 0.405],
-  [0.195, 0.73],
-  [0.805, 0.73],
-  [0.5, 0.875],
-]
 export function Badges({ start, notice }: { start: number; notice: string }) {
   const { s, me, send, open, go, notify } = useApp(),
     { w, k } = useSize()
@@ -323,9 +314,21 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
     date = s.earned[id],
     worn = me.wear === id
   const friends = s.people.filter((p) => p.id !== me.id)
+  const target =
+    id < 9
+      ? 'walk'
+      : id < 11
+        ? 'focus'
+        : id <= 13 || id === 17
+          ? 'trail'
+          : id === 14
+            ? 'invite'
+            : id === 15
+              ? 'shop'
+              : 'cottage'
   const choose = (i: number) => {
     feedback()
-    set((i + 9) % 9)
+    set((i + awards.length) % awards.length)
     select(false)
     toggle(false)
   }
@@ -341,7 +344,7 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
       full
       notice={notice}
       title="Badges"
-      subtitle={s.earned.filter(Boolean).length + ' of 9'}
+      subtitle={s.earned.filter(Boolean).length + ' of ' + awards.length}
       icon={<Face p={me} size={78 * k} />}
       action={
         <Dot label="Switch badge layout" onPress={() => toggle(!grid)}>
@@ -350,24 +353,28 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
       }
     >
       {grid ? (
-        <View style={{ flex: 1 }} onLayout={(e) => measure(e.nativeEvent.layout.height)}>
-          {layout.map(([x, y], i) => {
-            const d = Math.min(w * 0.314, height * 0.242)
-            return (
-              <Pop
-                key={i}
-                delay={35 * i}
-                style={{ position: 'absolute', top: y! * height - d / 2, left: x! * w - d / 2 }}
-              >
-                <Tap label={awards[i]![0]} onPress={() => choose(i)}>
-                  <Float seed={i} lift={3}>
-                    <Badge id={i} size={d} />
-                  </Float>
-                </Tap>
-              </Pop>
-            )
-          })}
-        </View>
+        <ScrollView
+          contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', paddingBottom: 16 }}
+        >
+          {awards.map(([title], i) => (
+            <Tap
+              key={title}
+              label={title}
+              onPress={() => choose(i)}
+              style={{ ...center, width: '33.33%', padding: 6, gap: 5 }}
+            >
+              <View style={{ opacity: s.earned[i] ? 1 : 0.56 }}>
+                <Badge id={i} size={w * 0.225} />
+              </View>
+              <T bold={2} size={13} lines={1}>
+                {title}
+              </T>
+              <T size={12} color={muted}>
+                {s.earned[i] ? 'Collected' : Math.floor((s.progress[i] ?? 0) * 100) + '%'}
+              </T>
+            </Tap>
+          ))}
+        </ScrollView>
       ) : (
         <>
           <View
@@ -400,7 +407,7 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
               {!!date && <Burst key={id} size={size} />}
             </View>
             {[-2, 2, -1, 1, 0].map((n) => {
-              const i = (id + n + 9) % 9,
+              const i = (id + n + awards.length) % awards.length,
                 d = size * (n === 0 ? 1 : Math.abs(n) === 1 ? 0.52 : 0.33)
               return (
                 <Pop
@@ -450,13 +457,13 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
                   <View
                     style={{
                       height: 7,
-                      width: (Math.max(3, 100 * s.progress[id]!) + '%') as `${number}%`,
+                      width: (Math.max(3, 100 * (s.progress[id] ?? 0)) + '%') as `${number}%`,
                       backgroundColor: '#504abb',
                       borderRadius: 12,
                     }}
                   />
                 </View>
-                <T size={14}>Not yet · {Math.floor(s.progress[id]! * 100)}%</T>
+                <T size={14}>Not yet · {Math.floor((s.progress[id] ?? 0) * 100)}%</T>
               </>
             )}
           </View>
@@ -464,7 +471,8 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
             <Button
               onPress={async () => {
                 if (!date) {
-                  open({ page: 'walk' })
+                  if (target === 'shop') go(3)
+                  else open({ page: target === 'cottage' && !s.journey.island ? 'atlas' : target })
                   return
                 }
                 if (await send('wear', { item: worn ? -1 : id })) {
@@ -475,7 +483,18 @@ export function Badges({ start, notice }: { start: number; notice: string }) {
             >
               <HatGlasses color="white" size={22} />
               <T color="white" bold={1}>
-                {date ? (worn ? 'Take it off' : 'Wear it') : 'Start a walk'}
+                {date
+                  ? worn
+                    ? 'Take it off'
+                    : 'Wear it'
+                  : {
+                      walk: 'Start a walk',
+                      focus: 'Start focus',
+                      trail: 'Explore on foot',
+                      invite: 'Make a plan',
+                      shop: 'Choose a gift',
+                      cottage: s.journey.island ? 'Paint my cottage' : 'Visit an island',
+                    }[target]}
               </T>
             </Button>
             {share ? (

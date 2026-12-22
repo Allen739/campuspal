@@ -33,3 +33,21 @@ CREATE TABLE IF NOT EXISTS deliveries (
  due BIGINT NOT NULL, deadline BIGINT NOT NULL, attempts INTEGER DEFAULT 0, ticket TEXT
 );
 CREATE INDEX IF NOT EXISTS pending_delivery ON deliveries(due);
+
+CREATE TABLE IF NOT EXISTS trails (
+ uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ island INTEGER NOT NULL, spot INTEGER NOT NULL, stamps INTEGER NOT NULL,
+ PRIMARY KEY(uid,island)
+);
+
+-- Preserve the original earned-on date, even if a meetup partner leaves.
+CREATE TABLE IF NOT EXISTS milestones (
+ uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ item INTEGER NOT NULL, at BIGINT NOT NULL, PRIMARY KEY(uid,item)
+);
+
+CREATE TABLE IF NOT EXISTS postcards (
+ uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ island INTEGER NOT NULL, day INTEGER NOT NULL, pieces INTEGER NOT NULL,
+ PRIMARY KEY(uid,island,day)
+);

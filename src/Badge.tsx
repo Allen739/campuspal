@@ -10,9 +10,82 @@ const colors = [
   '#ff9555',
   '#55509c',
   '#fe9bcc',
+  '#9dda82',
+  '#ff9c5b',
+  '#6ad5fd',
+  '#e7a2fb',
+  '#ffc649',
+  '#84e6c3',
+  '#f4889c',
+  '#ad94fd',
+  '#8fd4fe',
 ]
 function Critter({ id }: { id: number }) {
   switch (id) {
+    case 9:
+      return (
+        <>
+          <Path d="M44 34Q16 8 18 27Q19 39 40 43M56 34Q84 8 82 27Q81 39 60 43" fill="#c7fb73" />
+          <Path d="M26 34Q50 22 74 34L78 65Q50 91 22 65Z" fill="#fff4cb" />
+          <Path d="M42 26Q30 10 56 14L54 26Z" fill="#4fba70" />
+        </>
+      )
+    case 10:
+      return (
+        <>
+          <Path d="M18 31Q33 20 50 30Q67 20 82 31V75Q65 65 50 75Q34 65 18 75Z" fill="#fffcdd" />
+          <Path d="M29 24V39L35 34L41 39V24Z" fill="#dc5257" />
+        </>
+      )
+    case 11:
+      return (
+        <>
+          <Circle cx={50} cy={50} r={30} fill="#ffefd0" />
+          <Path d="M35 36Q22 28 30 22Q47 13 66 27L81 35H35Z" fill="#91d136" />
+          <Path d="M24 68Q50 77 76 68L69 80H32Z" fill="#f84c42" />
+        </>
+      )
+    case 12:
+      return (
+        <>
+          <Path d="M33 50L12 44Q10 61 26 61M67 50L88 44Q90 61 74 61" fill="#ec8e34" />
+          <Circle cx={50} cy={51} r={27} fill="#ffed63" />
+          <Path d="M41 57L50 67L59 57Z" fill="#ff7542" />
+        </>
+      )
+    case 13:
+      return <Path d="M16 28L36 39L50 14L65 39L84 28L75 73H25Z" fill="#fff39a" />
+    case 14:
+      return (
+        <>
+          <Path d="M19 30H81V72H19Z" fill="#ffe9cb" />
+          <Path d="M19 30L50 46L81 30Z" fill="#f6bb8c" />
+          <Path d="M50 36C28 21 46 12 50 23C55 12 74 21 50 36Z" fill="#f85161" />
+        </>
+      )
+    case 15:
+      return (
+        <>
+          <Path d="M49 35Q18 22 36 18Q46 14 49 35Q61 9 70 22Q74 29 49 35" fill="#ed605e" />
+          <Path d="M24 36H76V73H24Z" fill="#fff0a5" />
+          <Path d="M17 27H83V40H17Z" fill="#ec6360" />
+        </>
+      )
+    case 16:
+      return (
+        <>
+          <Path d="M27 37H73V75H27Z" fill="#ffdc95" />
+          <Path d="M15 39L50 14L85 39Z" fill="#ee6847" />
+        </>
+      )
+    case 17:
+      return (
+        <>
+          <Ellipse cx={50} cy={69} rx={35} ry={11} fill="#5cbdd5" />
+          <Path d="M13 61L86 61L70 76H30Z" fill="#d3583f" />
+          <Path d="M25 61L47 16L73 61Z" fill="#fff3c3" />
+        </>
+      )
     case 0:
       return (
         <>

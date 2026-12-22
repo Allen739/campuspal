@@ -1,5 +1,13 @@
 import { enqueue, forget, register, startSender } from './push.mjs'
-import { frontier, sessions, roofs } from '../src/journey.ts'
+import {
+  deliveryRoute,
+  frontier,
+  sessions,
+  roofs,
+  trailhead,
+  neighbours,
+  stampCount,
+} from '../src/journey.ts'
 import { createServer } from 'node:http'
 import { sqlite, hostedDatabase } from './storage.mjs'
 import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto'
@@ -7,7 +15,7 @@ import { promisify } from 'node:util'
 import { mkdirSync, existsSync, createReadStream } from 'node:fs'
 import { resolve, extname, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { costs, places, activities, windows, products, goals } from '../src/model.ts'
+import { costs, places, activities, windows, products, goals, awards } from '../src/model.ts'
 const derive = promisify(scrypt),
   key = () => randomBytes(24).toString('hex'),
   hash = (t) => createHash('sha256').update(t).digest('hex'),
@@ -75,6 +83,14 @@ export function createApp(
     check(++row.count <= n, 'Try again in a minute.', 429)
     if (limits.size > 2000) for (const [key, v] of limits) if (v.until < t) limits.delete(key)
   }
+  async function grant(uid, item) {
+    await run(
+      'INSERT INTO milestones(uid,item,at) VALUES(?,?,?) ON CONFLICT(uid,item) DO NOTHING',
+      uid,
+      item,
+      now(),
+    )
+  }
   async function stats(id) {
     const walks = await all(
         `SELECT meters,seconds,localday,buddy,hour,at FROM walks WHERE uid=? ORDER BY at,${db.walkOrder}`,
@@ -127,6 +143,26 @@ export function createApp(
     const days = Array.from(dates.values())
       .sort((a, b) => b.localday - a.localday)
       .slice(0, 366)
+    const extra = await all('SELECT item,at FROM milestones WHERE uid=?', id)
+    const explorer = await get('SELECT focus FROM explorers WHERE uid=?', id)
+    const saved = await all('SELECT stamps FROM trails WHERE uid=?', id)
+    const totalTrips = saved.length
+    const visited = saved.reduce((best, r) => Math.max(best, stampCount(r.stamps)), 0)
+    progress.push(
+      explorer.focus,
+      explorer.focus / 10,
+      visited / 3,
+      visited / 7,
+      visited / 15,
+      0,
+      0,
+      0,
+      totalTrips / 3,
+    )
+    for (let i = 9; i < awards.length; i++) {
+      earned[i] = extra.find((row) => row.item === i)?.at ?? 0
+      progress[i] = earned[i] ? 1 : Math.min(0.99, progress[i])
+    }
     return { balance: total - paid - gifted, owned, earned, progress, days }
   }
   async function journey(u) {
@@ -136,7 +172,23 @@ export function createApp(
       u.id,
     )
   }
+  async function trail(uid, island) {
+    return trailhead(
+      await get('SELECT spot,stamps FROM trails WHERE uid=? AND island=?', uid, island),
+    )
+  }
+  async function delivery(id, island, t) {
+    const today = Math.floor(t / day)
+    const row = await get(
+      'SELECT pieces FROM postcards WHERE uid=? AND island=? AND day=?',
+      id,
+      island,
+      today,
+    )
+    return { day: today, pieces: row?.pieces ?? 0 }
+  }
   async function snapshot(u) {
+    const trip = await journey(u)
     const t = now(),
       id = u.id
     const people = (
@@ -183,7 +235,12 @@ export function createApp(
       people,
       messages,
       history,
-      journey: { ...(await journey(u)), now: t },
+      journey: {
+        ...trip,
+        trail: await trail(u.id, trip.island),
+        delivery: await delivery(u.id, trip.island, t),
+        now: t,
+      },
       walking: u.walking,
       goal: u.goal,
       typing: people.filter((p) => typing.get(p.id + ':' + id) > t).map((p) => p.id),
@@ -322,6 +379,9 @@ export function createApp(
         await run('DELETE FROM sessions WHERE uid=?', id)
         await run('DELETE FROM spending WHERE uid=?', id)
         await run('DELETE FROM purchases WHERE uid=?', id)
+        await run('DELETE FROM milestones WHERE uid=?', id)
+        await run('DELETE FROM postcards WHERE uid=?', id)
+        await run('DELETE FROM trails WHERE uid=?', id)
         await run('DELETE FROM explorers WHERE uid=?', id)
         await run('DELETE FROM users WHERE id=?', id)
         await run(
@@ -383,11 +443,50 @@ export function createApp(
         check(j.started && j.started === p.start, 'This timer has already ended.')
         const reward = path === 'collect' ? sessions.find((o) => o.seconds === j.length).reward : 0
         if (reward) {
+          await grant(id, 9)
+          if (j.focus + reward >= 10) await grant(id, 10)
           check(t >= j.started + j.length * 1000, 'Your timer is still running.')
           await run('UPDATE voyages SET total=total+? WHERE code=?', reward, u.code)
         }
         await run('UPDATE explorers SET started=0,length=0,focus=focus+? WHERE uid=?', reward, id)
         break
+      }
+      case 'discover': {
+        const current = await journey(u)
+        check(current.island === p.island, 'Reopen this world to explore it.')
+        const { spot, stamps } = await trail(id, current.island)
+        check(
+          p.spot === spot || (p.from === spot && neighbours(spot).includes(p.spot)),
+          'Follow a connecting path from your current stop.',
+        )
+        await run(
+          'INSERT INTO trails(uid,island,spot,stamps) VALUES(?,?,?,?) ON CONFLICT(uid,island) DO UPDATE SET spot=excluded.spot,stamps=excluded.stamps',
+          id,
+          current.island,
+          p.spot,
+          stamps | (1 << spot) | (1 << p.spot),
+        )
+        const mail = await delivery(id, current.island, t)
+        const piece = deliveryRoute(current.island, mail.day).indexOf(p.spot)
+        if (piece !== -1) {
+          await run(
+            'INSERT INTO postcards(uid,island,day,pieces) VALUES(?,?,?,?) ON CONFLICT(uid,island,day) DO UPDATE SET pieces=excluded.pieces',
+            id,
+            current.island,
+            mail.day,
+            mail.pieces | (1 << piece),
+          )
+          await run('DELETE FROM postcards WHERE uid=? AND day<? AND pieces!=7', id, mail.day)
+        }
+        const count = stampCount(stamps | (1 << spot) | (1 << p.spot))
+        for (const [goal, item] of [
+          [3, 11],
+          [7, 12],
+          [15, 13],
+        ])
+          if (count >= goal) await grant(id, item)
+        if ((await get('SELECT count(*) n FROM trails WHERE uid=?', id)).n >= 3) await grant(id, 17)
+        return { state: await snapshot(u) }
       }
       case 'travel': {
         const j = await journey(u)
@@ -399,6 +498,7 @@ export function createApp(
         break
       }
       case 'paint':
+        if ((await journey(u)).roof !== p.roof) await grant(id, 16)
         await run('UPDATE explorers SET roof=? WHERE uid=?', index(p.roof, roofs.length), id)
         break
       case 'start':
@@ -461,6 +561,7 @@ export function createApp(
       case 'gift': {
         await peer()
         await enqueue(db, p.to, id, 'gift', t)
+        await grant(id, 15)
         const i = index(p.item, costs.length)
         check((await stats(id)).balance >= costs[i], 'Walk a little farther to send this gift.')
         check(
@@ -499,7 +600,10 @@ export function createApp(
         await run('UPDATE users SET gear=? WHERE id=?', p.item, id)
         break
       case 'wear':
-        check(p.item === -1 || (await stats(id)).earned[index(p.item, 9)], 'Earn this badge first.')
+        check(
+          p.item === -1 || (await stats(id)).earned[index(p.item, awards.length)],
+          'Earn this badge first.',
+        )
         await run('UPDATE users SET wear=? WHERE id=?', p.item, id)
         break
       case 'heart':
@@ -543,12 +647,25 @@ export function createApp(
         await peer()
         limit('msg' + id, 45)
         const kind = p.kind
-        check(['text', 'invite', 'badge', 'photo', 'wave'].includes(kind))
+        check(['text', 'invite', 'badge', 'photo', 'wave', 'postcard'].includes(kind))
         let body = '',
           photo = null
         if (kind === 'text') body = string(p.body, 1500)
+        if (kind === 'postcard') {
+          check(
+            Number.isSafeInteger(p.body) &&
+              p.body >= 0 &&
+              (await get(
+                'SELECT day FROM postcards WHERE uid=? AND island=? AND pieces=7',
+                id,
+                p.body,
+              )),
+            'Find all three letters first.',
+          )
+          body = String(p.body)
+        }
         if (kind === 'badge') {
-          check((await stats(id)).earned[index(p.body, 9)], 'Earn this badge first.')
+          check((await stats(id)).earned[index(p.body, awards.length)], 'Earn this badge first.')
           body = String(p.body)
         }
         let pin = null,
@@ -648,13 +765,10 @@ export function createApp(
           ).changes,
           'Invitation expired or already accepted.',
         )
-        await enqueue(
-          db,
-          (await get('SELECT src FROM messages WHERE id=?', p.message)).src,
-          id,
-          'accepted',
-          t,
-        )
+        const sender = (await get('SELECT src FROM messages WHERE id=?', p.message)).src
+        await grant(id, 14)
+        await grant(sender, 14)
+        await enqueue(db, sender, id, 'accepted', t)
         break
       default:
         check(false, 'Not found.', 404)

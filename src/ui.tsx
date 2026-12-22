@@ -34,6 +34,9 @@ export const center: ViewStyle = { alignItems: 'center', justifyContent: 'center
 export const card: ViewStyle = { backgroundColor: '#fff', borderRadius: 25, padding: 16, gap: 10 }
 export type Layer = {
   page:
+    | 'plan'
+    | 'invite'
+    | 'trail'
     | 'gift'
     | 'free'
     | 'place'

@@ -1,3 +1,5 @@
+import { Postcard } from './world/Mail'
+import { destination } from './journey'
 import { Emblem } from './Emblem'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -42,6 +44,8 @@ function status(p: Person) {
 }
 function preview(m: Message) {
   switch (m.kind) {
+    case 'postcard':
+      return 'Postcard from ' + destination(+m.body).name
     case 'gift':
       return 'Gift · ' + products[+m.body]
     case 'text':
@@ -260,7 +264,9 @@ function Bubble({ m, p, reply }: { m: Message; p: Person; reply: () => void }) {
           </T>
         </View>
       )}
-      {m.kind === 'photo' ? (
+      {m.kind === 'postcard' ? (
+        <Postcard island={+m.body} from={mine ? me.name : p.name} />
+      ) : m.kind === 'photo' ? (
         <Photo id={m.id} />
       ) : m.kind === 'gift' ? (
         <Tap
@@ -328,10 +334,10 @@ function Bubble({ m, p, reply }: { m: Message; p: Person; reply: () => void }) {
     </View>
   )
 }
-export function Chat({ p, notice }: { p: Person; notice: string }) {
+export function Chat({ p, notice, plan = false }: { p: Person; notice: string; plan?: boolean }) {
   const { s, send, me, notify } = useApp()
   const [text, set] = useState(''),
-    [invite, toggle] = useState(false),
+    [invite, toggle] = useState(plan),
     [reply, quote] = useState<Message>(),
     [busy, wait] = useState(false)
   const [linesHeight, resize] = useState(48)

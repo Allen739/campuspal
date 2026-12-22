@@ -5,7 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import Svg, { Path, Polyline, Circle } from 'react-native-svg'
 import { feedback, Float } from './Motion'
-import { distance, duration, segment, type Point, type Snapshot } from './model'
+import { voyage } from './journey'
+import { awards, distance, duration, segment, type Point, type Snapshot } from './model'
 import {
   Badge,
   Button,
@@ -204,6 +205,12 @@ export function Walk({
   const [buddy, pick] = useState(friend || 0),
     [busy, wait] = useState(false),
     [cancel, confirm] = useState(false)
+  const [summary, recap] = useState<{
+    meters: number
+    seconds: number
+    badges: number[]
+    sparks: number
+  }>()
   const [time, tick] = useState(Date.now())
   useEffect(() => {
     const t = setInterval(() => tick(Date.now()), 1000)
@@ -249,25 +256,73 @@ export function Walk({
     wait(false)
     if (next) {
       feedback(true)
-      const earned = next.earned.findIndex((v, i) => v && !s.earned[i])
-      if (earned !== -1) {
-        go(1)
-        open({ page: 'badges', id: earned })
-      } else if (Math.floor(next.journey.meters / 100) > Math.floor(s.journey.meters / 100)) {
-        go(0)
-        open({
-          page: 'reward',
-          id: Math.floor(next.journey.meters / 100) - Math.floor(s.journey.meters / 100),
-        })
-      } else {
-        go(1)
-        notify(distance(trip.meters) + ' added to your balance')
-      }
+      recap({
+        meters: Math.floor(trip.meters),
+        seconds: next.history[0]?.seconds ?? 0,
+        badges: next.earned.flatMap((v, i) => (v && !s.earned[i] ? [i] : [])),
+        sparks: Math.floor(next.journey.meters / 100) - Math.floor(s.journey.meters / 100),
+      })
     }
+  }
+  if (summary) {
+    const { next, left, here } = voyage(s.journey.total)
+    const unlocked = here.at > s.journey.total - summary.sparks
+    return (
+      <Sheet
+        notice={notice}
+        title="Walk saved"
+        subtitle={duration(summary.seconds)}
+        icon={<Face p={me} size={76} />}
+      >
+        <View style={{ ...card, backgroundColor: '#edf9c9' }}>
+          <T bold={3} size={33}>
+            {distance(summary.meters)}
+          </T>
+          <T bold={2}>
+            +{summary.sparks} {summary.sparks === 1 ? 'spark' : 'sparks'} for {s.circle}
+          </T>
+          <T size={15}>
+            {unlocked ? here.name + ' unlocked! ' : ''}
+            {left} more {left === 1 ? 'spark' : 'sparks'} to reach {next.name}.{' '}
+            {100 - (s.journey.meters % 100)} m to your next spark.
+          </T>
+          <T size={14}>Shop balance · {distance(s.balance)}</T>
+        </View>
+        {summary.badges.map((i) => (
+          <Tap
+            key={i}
+            label={'View ' + awards[i]![0]}
+            style={{ ...card, ...row, gap: 12 }}
+            onPress={() => open({ page: 'badges', id: i })}
+          >
+            <Badge id={i} size={65} />
+            <View style={{ flex: 1 }}>
+              <T size={13} color={muted}>
+                New badge
+              </T>
+              <T bold={3} size={20}>
+                {awards[i]![0]}
+              </T>
+            </View>
+          </Tap>
+        ))}
+        <Button
+          onPress={() => {
+            go(0)
+            open({ page: unlocked ? 'reward' : 'atlas', id: unlocked ? summary.sparks : undefined })
+          }}
+        >
+          {unlocked ? 'See your new world' : 'View shared progress'}
+        </Button>
+      </Sheet>
+    )
   }
   const restTime = (now: number) =>
     trip.rest + (trip.pausedAt ? Math.max(0, now - trip.pausedAt) : 0)
   const seconds = Math.max(0, Math.floor((time - s.walking - restTime(time)) / 1000))
+  const progress = (s.journey.meters % 100) + Math.floor(trip.meters)
+  const earned = Math.floor(progress / 100)
+  const remaining = 100 - (progress % 100)
   const pace = Math.round((seconds * 1000) / trip.meters)
   return (
     <Sheet
@@ -278,7 +333,7 @@ export function Walk({
             : trip.pausedAt
               ? 'Paused'
               : 'Walking'
-          : 'Take a walk'
+          : 'Record a real walk'
       }
       notice={notice}
       subtitle={
@@ -311,6 +366,21 @@ export function Walk({
                       ' / km'
                     : ''}
                 </T>
+                <T bold={2} size={14}>
+                  {earned} sparks on finish · {remaining} m to the next
+                </T>
+                <View
+                  style={{ width: '95%', height: 8, backgroundColor: 'white', borderRadius: 6 }}
+                >
+                  <View
+                    style={{
+                      height: 8,
+                      borderRadius: 6,
+                      width: (100 - remaining + '%') as `${number}%`,
+                      backgroundColor: '#43855b',
+                    }}
+                  />
+                </View>
                 {!!warning && !trip.pausedAt && (
                   <Tap onPress={tracker.retry}>
                     <T size={14}>{warning} Tap to retry.</T>
@@ -350,9 +420,22 @@ export function Walk({
         </>
       ) : (
         <>
-          <T color={muted}>
-            Only your distance and walk time are saved. Keep the app open while you walk. Every 100
-            m earns a spark for your circle. Every kilometre earns 1 km in the shop.
+          <View style={{ ...card, backgroundColor: '#eefaaf' }}>
+            <T bold={3} size={21}>
+              {100 - (s.journey.meters % 100)} m to your next spark
+            </T>
+            <T size={15}>
+              Going to class? Start outdoors and keep CampusPal open. Walk at least 10 m, then tap
+              Finish walk.
+            </T>
+            <T size={15}>
+              Every 100 m adds a spark to your circle. Leftover metres carry over. Spend your
+              distance in the shop.
+            </T>
+          </View>
+          <T size={14} color={muted}>
+            GPS measures the distance. Your route stays on this phone. Moving your pal on the map
+            earns stamps instead.
           </T>
           <View style={{ ...row, flexWrap: 'wrap', gap: 10 }}>
             {[undefined, ...friends].map((p) => (
@@ -382,8 +465,8 @@ export function Walk({
               Start walking
             </Button>
           )}
-          <Button light onPress={() => go(2)}>
-            Invite someone in Chats
+          <Button light onPress={() => open({ page: 'invite' })}>
+            Invite a friend
           </Button>
         </>
       )}
