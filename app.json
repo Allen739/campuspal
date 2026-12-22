@@ -2,7 +2,7 @@
   "expo": {
     "name": "CampusPal",
     "slug": "campuspal",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -10,7 +10,7 @@
     },
     "android": {
       "package": "com.allen739.campuspal",
-      "versionCode": 2,
+      "versionCode": 3,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
