@@ -38,6 +38,7 @@
         }
       ],
       "expo-secure-store",
+      ["expo-notifications", {"defaultChannel": "circle"}],
       "./plugins/withLauncherSplash"
     ],
     "icon": "./assets/icon.png",

@@ -1,3 +1,4 @@
+import { Alerts } from './Alerts'
 import { Spark } from './Sky'
 import { StatusBar } from 'expo-status-bar'
 import { Emblem } from './Emblem'
@@ -300,7 +301,7 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
     </KeyboardAvoidingView>
   )
 }
-export function Profile({ notice }: { notice: string }) {
+export function Profile({ notice, token }: { notice: string; token: string }) {
   const { me, s, send, logout, open, notify } = useApp(),
     [name, set] = useState(me.name),
     [face, pick] = useState(me.face)
@@ -376,6 +377,7 @@ export function Profile({ notice }: { notice: string }) {
       >
         Save profile
       </Button>
+      <Alerts token={token} />
       <Button light onPress={() => logout()}>
         Sign out
       </Button>

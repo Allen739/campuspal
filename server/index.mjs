@@ -1,3 +1,4 @@
+import { enqueue, forget, register, startSender } from './push.mjs'
 import { frontier, sessions, roofs } from '../src/journey.ts'
 import { createServer } from 'node:http'
 import { sqlite, hostedDatabase } from './storage.mjs'
@@ -281,6 +282,26 @@ export function createApp(
       )
     }
     switch (path) {
+      case 'device': {
+        limit('device' + id, 15)
+        check(typeof p.chats === 'boolean' && typeof p.plans === 'boolean')
+        if (p.chats || p.plans)
+          check(
+            typeof p.device === 'string' &&
+              /^(?:Exponent|Expo)PushToken\[[a-zA-Z0-9_-]{6,180}\]$/.test(p.device),
+            'Invalid notification token.',
+          )
+        await register(db, hash(token), id, p)
+        return { state: await snapshot(u) }
+      }
+      case 'preferences': {
+        const device = await get('SELECT chats,plans FROM devices WHERE session_key=?', hash(token))
+        return {
+          chats: !!device?.chats,
+          plans: !!device?.plans,
+          enabled: process.env.CAMPUSPAL_PUSH === 'on',
+        }
+      }
       case 'state':
         break
       case 'delete': {
@@ -289,6 +310,12 @@ export function createApp(
         const secret = await derive(p.password, u.salt, 64)
         check(timingSafeEqual(secret, u.secret), 'Incorrect password.')
 
+        await run(
+          'DELETE FROM deliveries WHERE sender=? OR session_key IN(SELECT session_key FROM devices WHERE uid=?)',
+          id,
+          id,
+        )
+        await run('DELETE FROM devices WHERE uid=?', id)
         await run('DELETE FROM messages WHERE src=? OR dst=?', id, id)
         await run('UPDATE walks SET buddy=NULL WHERE buddy=?', id)
         await run('DELETE FROM walks WHERE uid=?', id)
@@ -312,6 +339,7 @@ export function createApp(
         return {}
       }
       case 'logout':
+        await forget(db, hash(token))
         await run('DELETE FROM sessions WHERE token=?', hash(token))
         await run('UPDATE users SET until=0 WHERE id=?', id)
         markChanged(u.code)
@@ -432,6 +460,7 @@ export function createApp(
       }
       case 'gift': {
         await peer()
+        await enqueue(db, p.to, id, 'gift', t)
         const i = index(p.item, costs.length)
         check((await stats(id)).balance >= costs[i], 'Walk a little farther to send this gift.')
         check(
@@ -581,6 +610,7 @@ export function createApp(
           quote,
         )
         typing.delete(id + ':' + p.to)
+        await enqueue(db, p.to, id, kind === 'invite' ? 'invite' : 'chat', t)
         break
       }
       case 'photo': {
@@ -595,6 +625,14 @@ export function createApp(
       }
       case 'seen':
         await peer()
+        await run(
+          "DELETE FROM deliveries WHERE kind='chat' AND sender=? AND attempts=0 AND session_key IN (SELECT session_key FROM devices WHERE uid=?) AND NOT EXISTS(SELECT 1 FROM messages WHERE src=? AND dst=? AND id>?)",
+          p.to,
+          id,
+          p.to,
+          id,
+          p.last,
+        )
         await run('UPDATE messages SET seen=1 WHERE dst=? AND src=? AND id<=?', id, p.to, p.last)
         break
       case 'accept':
@@ -609,6 +647,13 @@ export function createApp(
             )
           ).changes,
           'Invitation expired or already accepted.',
+        )
+        await enqueue(
+          db,
+          (await get('SELECT src FROM messages WHERE id=?', p.message)).src,
+          id,
+          'accepted',
+          t,
         )
         break
       default:
@@ -696,7 +741,11 @@ export function createApp(
       res.end(JSON.stringify({ error: e.status ? e.message : 'Could not complete request.' }))
     }
   })
-  server.on('close', () => db.close())
+  const stopPush = process.env.CAMPUSPAL_PUSH === 'on' ? startSender(db, now) : null
+  server.on('close', () => {
+    stopPush?.()
+    db.close()
+  })
   return server
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
