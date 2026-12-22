@@ -116,6 +116,8 @@ export const sessions = [
 ]
 export const roofs = ['#ff785f', '#6399ff', '#a884ff', '#40ba92', '#f9ac32']
 export type Journey = {
+  delivery?: { day: number; pieces: number }
+  trail?: Trail
   total: number
   meters: number
   focus: number
@@ -125,4 +127,31 @@ export type Journey = {
   roof: number
   now: number
   receivedAt?: number
+}
+
+// A trail is a private virtual trip. It never changes a meeting pin or GPS credit.
+export const homeStop = 7
+export const stopCount = 15
+export type Trail = { spot: number; stamps: number }
+export function neighbours(spot: number) {
+  return [spot - 3, spot + 1, spot + 3, spot - 1].filter(
+    (n) =>
+      n >= 0 &&
+      n < stopCount &&
+      (Math.abs(n - spot) === 3 || Math.floor(n / 3) === Math.floor(spot / 3)),
+  )
+}
+export function stampCount(mask: number) {
+  let total = 0
+  for (let n = mask; n; n >>>= 1) total += n & 1
+  return total
+}
+export function trailhead(trail?: Trail) {
+  return trail ?? { spot: homeStop, stamps: 0 }
+}
+
+// The whole circle gets the same three destinations each UTC day, across time zones.
+export function deliveryRoute(island: number, day: number) {
+  const n = (((day + island * 31) % 14) + 14) % 14
+  return [n, (n + 5) % 14, (n + 10) % 14].map((i) => (i >= homeStop ? i + 1 : i))
 }

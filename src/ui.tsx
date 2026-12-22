@@ -1,3 +1,4 @@
+import { KeyboardFrame } from './KeyboardFrame'
 import { Reduced } from './Motion'
 export { Face, faces } from './Pal'
 export { Badge } from './Badge'
@@ -13,7 +14,6 @@ import {
   View,
   StyleSheet,
   PanResponder,
-  KeyboardAvoidingView,
   Modal,
   type TextInputProps,
   type TextStyle,
@@ -34,6 +34,9 @@ export const center: ViewStyle = { alignItems: 'center', justifyContent: 'center
 export const card: ViewStyle = { backgroundColor: '#fff', borderRadius: 25, padding: 16, gap: 10 }
 export type Layer = {
   page:
+    | 'plan'
+    | 'invite'
+    | 'trail'
     | 'gift'
     | 'free'
     | 'place'
@@ -340,10 +343,7 @@ export function Sheet({
           style={[StyleSheet.absoluteFill, { backgroundColor: '#13131d55' }]}
         />
       </Animated.View>
-      <KeyboardAvoidingView
-        style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardFrame>
         <Pressable accessibilityLabel="Dismiss" style={StyleSheet.absoluteFill} onPress={close} />
         <Animated.View
           style={{
@@ -417,7 +417,7 @@ export function Sheet({
             </View>
           )}
         </Animated.View>
-      </KeyboardAvoidingView>
+      </KeyboardFrame>
     </Modal>
   )
 }

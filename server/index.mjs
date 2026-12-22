@@ -1,4 +1,13 @@
-import { frontier, sessions, roofs } from '../src/journey.ts'
+import { enqueue, forget, register, startSender } from './push.mjs'
+import {
+  deliveryRoute,
+  frontier,
+  sessions,
+  roofs,
+  trailhead,
+  neighbours,
+  stampCount,
+} from '../src/journey.ts'
 import { createServer } from 'node:http'
 import { sqlite, hostedDatabase } from './storage.mjs'
 import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto'
@@ -6,7 +15,7 @@ import { promisify } from 'node:util'
 import { mkdirSync, existsSync, createReadStream } from 'node:fs'
 import { resolve, extname, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { costs, places, activities, windows, products, goals } from '../src/model.ts'
+import { costs, places, activities, windows, products, goals, awards } from '../src/model.ts'
 const derive = promisify(scrypt),
   key = () => randomBytes(24).toString('hex'),
   hash = (t) => createHash('sha256').update(t).digest('hex'),
@@ -21,6 +30,26 @@ function string(v, n = 40) {
 function index(n, count) {
   check(Number.isInteger(n) && n >= 0 && n < count)
   return n
+}
+// Beta 2 indexes a fixed array of nine badges when it renders a chat.
+// Only adjust the outgoing snapshot. The stored messages and wearables stay intact.
+function encodeResponse(result, format) {
+  const s = result?.state
+  if (s && !format) {
+    s.earned = s.earned.slice(0, 9)
+    s.progress = s.progress.slice(0, 9)
+    for (const p of s.people) if (p.wear >= 9) p.wear = -1
+    for (const m of s.messages) {
+      if (m.kind === 'postcard') {
+        m.kind = 'text'
+        m.body = 'Wish you were here! Update CampusPal to see this postcard.'
+      } else if (m.kind === 'badge' && +m.body >= 9) {
+        m.kind = 'text'
+        m.body = 'Badge earned · ' + awards[+m.body][0]
+      }
+    }
+  }
+  return JSON.stringify(result)
 }
 export function createApp(
   file = 'data/campus.sqlite',
@@ -74,6 +103,14 @@ export function createApp(
     check(++row.count <= n, 'Try again in a minute.', 429)
     if (limits.size > 2000) for (const [key, v] of limits) if (v.until < t) limits.delete(key)
   }
+  async function grant(uid, item) {
+    await run(
+      'INSERT INTO milestones(uid,item,at) VALUES(?,?,?) ON CONFLICT(uid,item) DO NOTHING',
+      uid,
+      item,
+      now(),
+    )
+  }
   async function stats(id) {
     const walks = await all(
         `SELECT meters,seconds,localday,buddy,hour,at FROM walks WHERE uid=? ORDER BY at,${db.walkOrder}`,
@@ -126,6 +163,26 @@ export function createApp(
     const days = Array.from(dates.values())
       .sort((a, b) => b.localday - a.localday)
       .slice(0, 366)
+    const extra = await all('SELECT item,at FROM milestones WHERE uid=?', id)
+    const explorer = await get('SELECT focus FROM explorers WHERE uid=?', id)
+    const saved = await all('SELECT stamps FROM trails WHERE uid=?', id)
+    const totalTrips = saved.length
+    const visited = saved.reduce((best, r) => Math.max(best, stampCount(r.stamps)), 0)
+    progress.push(
+      explorer.focus,
+      explorer.focus / 10,
+      visited / 3,
+      visited / 7,
+      visited / 15,
+      0,
+      0,
+      0,
+      totalTrips / 3,
+    )
+    for (let i = 9; i < awards.length; i++) {
+      earned[i] = extra.find((row) => row.item === i)?.at ?? 0
+      progress[i] = earned[i] ? 1 : Math.min(0.99, progress[i])
+    }
     return { balance: total - paid - gifted, owned, earned, progress, days }
   }
   async function journey(u) {
@@ -135,7 +192,23 @@ export function createApp(
       u.id,
     )
   }
+  async function trail(uid, island) {
+    return trailhead(
+      await get('SELECT spot,stamps FROM trails WHERE uid=? AND island=?', uid, island),
+    )
+  }
+  async function delivery(id, island, t) {
+    const today = Math.floor(t / day)
+    const row = await get(
+      'SELECT pieces FROM postcards WHERE uid=? AND island=? AND day=?',
+      id,
+      island,
+      today,
+    )
+    return { day: today, pieces: row?.pieces ?? 0 }
+  }
   async function snapshot(u) {
+    const trip = await journey(u)
     const t = now(),
       id = u.id
     const people = (
@@ -182,7 +255,12 @@ export function createApp(
       people,
       messages,
       history,
-      journey: { ...(await journey(u)), now: t },
+      journey: {
+        ...trip,
+        trail: await trail(u.id, trip.island),
+        delivery: await delivery(u.id, trip.island, t),
+        now: t,
+      },
       walking: u.walking,
       goal: u.goal,
       typing: people.filter((p) => typing.get(p.id + ':' + id) > t).map((p) => p.id),
@@ -281,6 +359,26 @@ export function createApp(
       )
     }
     switch (path) {
+      case 'device': {
+        limit('device' + id, 15)
+        check(typeof p.chats === 'boolean' && typeof p.plans === 'boolean')
+        if (p.chats || p.plans)
+          check(
+            typeof p.device === 'string' &&
+              /^(?:Exponent|Expo)PushToken\[[a-zA-Z0-9_-]{6,180}\]$/.test(p.device),
+            'Invalid notification token.',
+          )
+        await register(db, hash(token), id, p)
+        return { state: await snapshot(u) }
+      }
+      case 'preferences': {
+        const device = await get('SELECT chats,plans FROM devices WHERE session_key=?', hash(token))
+        return {
+          chats: !!device?.chats,
+          plans: !!device?.plans,
+          enabled: process.env.CAMPUSPAL_PUSH === 'on',
+        }
+      }
       case 'state':
         break
       case 'delete': {
@@ -289,12 +387,21 @@ export function createApp(
         const secret = await derive(p.password, u.salt, 64)
         check(timingSafeEqual(secret, u.secret), 'Incorrect password.')
 
+        await run(
+          'DELETE FROM deliveries WHERE sender=? OR session_key IN(SELECT session_key FROM devices WHERE uid=?)',
+          id,
+          id,
+        )
+        await run('DELETE FROM devices WHERE uid=?', id)
         await run('DELETE FROM messages WHERE src=? OR dst=?', id, id)
         await run('UPDATE walks SET buddy=NULL WHERE buddy=?', id)
         await run('DELETE FROM walks WHERE uid=?', id)
         await run('DELETE FROM sessions WHERE uid=?', id)
         await run('DELETE FROM spending WHERE uid=?', id)
         await run('DELETE FROM purchases WHERE uid=?', id)
+        await run('DELETE FROM milestones WHERE uid=?', id)
+        await run('DELETE FROM postcards WHERE uid=?', id)
+        await run('DELETE FROM trails WHERE uid=?', id)
         await run('DELETE FROM explorers WHERE uid=?', id)
         await run('DELETE FROM users WHERE id=?', id)
         await run(
@@ -312,6 +419,7 @@ export function createApp(
         return {}
       }
       case 'logout':
+        await forget(db, hash(token))
         await run('DELETE FROM sessions WHERE token=?', hash(token))
         await run('UPDATE users SET until=0 WHERE id=?', id)
         markChanged(u.code)
@@ -355,11 +463,66 @@ export function createApp(
         check(j.started && j.started === p.start, 'This timer has already ended.')
         const reward = path === 'collect' ? sessions.find((o) => o.seconds === j.length).reward : 0
         if (reward) {
+          await grant(id, 9)
+          if (j.focus + reward >= 10) await grant(id, 10)
           check(t >= j.started + j.length * 1000, 'Your timer is still running.')
           await run('UPDATE voyages SET total=total+? WHERE code=?', reward, u.code)
         }
         await run('UPDATE explorers SET started=0,length=0,focus=focus+? WHERE uid=?', reward, id)
         break
+      }
+      case 'discover': {
+        const current = await journey(u)
+        check(current.island === p.island, 'Reopen this world to explore it.')
+        const { spot, stamps } = await trail(id, current.island)
+        // A trip between two stops costs one round trip, even across the entire map.
+        const path = p.path ?? [p.spot]
+        check(Array.isArray(path) && path.length > 0 && path.length <= 6 && path.at(-1) === p.spot)
+        check(p.from === spot || p.spot === spot, 'Your pal moved. Reopen this trail.')
+        let visited = stamps | (1 << spot)
+        if (p.from === spot) {
+          for (const [i, stop] of path.entries()) {
+            const last = i === 0 ? spot : path[i - 1]
+            check(
+              neighbours(last).includes(stop) || (path.length === 1 && stop === spot),
+              'Follow a connecting path from your current stop.',
+            )
+            visited |= 1 << stop
+          }
+        }
+        await run(
+          'INSERT INTO trails(uid,island,spot,stamps) VALUES(?,?,?,?) ON CONFLICT(uid,island) DO UPDATE SET spot=excluded.spot,stamps=excluded.stamps',
+          id,
+          current.island,
+          p.spot,
+          visited,
+        )
+        const mail = await delivery(id, current.island, t)
+        const pieces = deliveryRoute(current.island, mail.day).reduce(
+          (mask, stop, i) =>
+            (p.from === spot ? path : [spot]).includes(stop) ? mask | (1 << i) : mask,
+          mail.pieces,
+        )
+        if (pieces !== mail.pieces) {
+          await run(
+            'INSERT INTO postcards(uid,island,day,pieces) VALUES(?,?,?,?) ON CONFLICT(uid,island,day) DO UPDATE SET pieces=excluded.pieces',
+            id,
+            current.island,
+            mail.day,
+            pieces,
+          )
+          await run('DELETE FROM postcards WHERE uid=? AND day<? AND pieces!=7', id, mail.day)
+        }
+        const count = stampCount(visited)
+        for (const [goal, item] of [
+          [3, 11],
+          [7, 12],
+          [15, 13],
+        ])
+          if (count >= goal && stampCount(stamps) < goal) await grant(id, item)
+        if (!stamps && (await get('SELECT count(*) n FROM trails WHERE uid=?', id)).n >= 3)
+          await grant(id, 17)
+        return { state: await snapshot(u) }
       }
       case 'travel': {
         const j = await journey(u)
@@ -371,6 +534,7 @@ export function createApp(
         break
       }
       case 'paint':
+        if ((await journey(u)).roof !== p.roof) await grant(id, 16)
         await run('UPDATE explorers SET roof=? WHERE uid=?', index(p.roof, roofs.length), id)
         break
       case 'start':
@@ -432,6 +596,8 @@ export function createApp(
       }
       case 'gift': {
         await peer()
+        await enqueue(db, p.to, id, 'gift', t)
+        await grant(id, 15)
         const i = index(p.item, costs.length)
         check((await stats(id)).balance >= costs[i], 'Walk a little farther to send this gift.')
         check(
@@ -470,7 +636,10 @@ export function createApp(
         await run('UPDATE users SET gear=? WHERE id=?', p.item, id)
         break
       case 'wear':
-        check(p.item === -1 || (await stats(id)).earned[index(p.item, 9)], 'Earn this badge first.')
+        check(
+          p.item === -1 || (await stats(id)).earned[index(p.item, awards.length)],
+          'Earn this badge first.',
+        )
         await run('UPDATE users SET wear=? WHERE id=?', p.item, id)
         break
       case 'heart':
@@ -514,12 +683,25 @@ export function createApp(
         await peer()
         limit('msg' + id, 45)
         const kind = p.kind
-        check(['text', 'invite', 'badge', 'photo', 'wave'].includes(kind))
+        check(['text', 'invite', 'badge', 'photo', 'wave', 'postcard'].includes(kind))
         let body = '',
           photo = null
         if (kind === 'text') body = string(p.body, 1500)
+        if (kind === 'postcard') {
+          check(
+            Number.isSafeInteger(p.body) &&
+              p.body >= 0 &&
+              (await get(
+                'SELECT day FROM postcards WHERE uid=? AND island=? AND pieces=7',
+                id,
+                p.body,
+              )),
+            'Find all three letters first.',
+          )
+          body = String(p.body)
+        }
         if (kind === 'badge') {
-          check((await stats(id)).earned[index(p.body, 9)], 'Earn this badge first.')
+          check((await stats(id)).earned[index(p.body, awards.length)], 'Earn this badge first.')
           body = String(p.body)
         }
         let pin = null,
@@ -581,6 +763,7 @@ export function createApp(
           quote,
         )
         typing.delete(id + ':' + p.to)
+        await enqueue(db, p.to, id, kind === 'invite' ? 'invite' : 'chat', t)
         break
       }
       case 'photo': {
@@ -595,6 +778,14 @@ export function createApp(
       }
       case 'seen':
         await peer()
+        await run(
+          "DELETE FROM deliveries WHERE kind='chat' AND sender=? AND attempts=0 AND session_key IN (SELECT session_key FROM devices WHERE uid=?) AND NOT EXISTS(SELECT 1 FROM messages WHERE src=? AND dst=? AND id>?)",
+          p.to,
+          id,
+          p.to,
+          id,
+          p.last,
+        )
         await run('UPDATE messages SET seen=1 WHERE dst=? AND src=? AND id<=?', id, p.to, p.last)
         break
       case 'accept':
@@ -610,6 +801,10 @@ export function createApp(
           ).changes,
           'Invitation expired or already accepted.',
         )
+        const sender = (await get('SELECT src FROM messages WHERE id=?', p.message)).src
+        await grant(id, 14)
+        await grant(sender, 14)
+        await enqueue(db, sender, id, 'accepted', t)
         break
       default:
         check(false, 'Not found.', 404)
@@ -639,7 +834,10 @@ export function createApp(
         res.setHeader('Vary', 'Origin')
         if (req.method === 'OPTIONS') {
           res.setHeader('Access-Control-Allow-Methods', 'POST')
-          res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization')
+          res.setHeader(
+            'Access-Control-Allow-Headers',
+            'content-type, authorization, x-campuspal-format',
+          )
           res.writeHead(204).end()
           return
         }
@@ -679,7 +877,7 @@ export function createApp(
         if (res.destroyed) return
         const result = await act('state', {}, bearer, req.socket.remoteAddress)
         res.setHeader('Content-Type', 'application/json')
-        res.end(JSON.stringify(result))
+        res.end(encodeResponse(result, req.headers['x-campuspal-format']))
         return
       }
       const result = await act(
@@ -689,14 +887,18 @@ export function createApp(
         req.socket.remoteAddress,
       )
       res.setHeader('Content-Type', 'application/json')
-      res.end(JSON.stringify(result))
+      res.end(encodeResponse(result, req.headers['x-campuspal-format']))
     } catch (e) {
       res.statusCode = e.status || (e instanceof SyntaxError ? 400 : 500)
       if (res.statusCode === 500) console.error(e)
       res.end(JSON.stringify({ error: e.status ? e.message : 'Could not complete request.' }))
     }
   })
-  server.on('close', () => db.close())
+  const stopPush = process.env.CAMPUSPAL_PUSH === 'on' ? startSender(db, now) : null
+  server.on('close', () => {
+    stopPush?.()
+    db.close()
+  })
   return server
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

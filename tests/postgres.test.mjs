@@ -24,7 +24,7 @@ test('Postgres preserves beta accounts, gifts, plans and balances between server
     return async (path, token = '', payload = {}, status = 200) => {
       const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path, {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + token },
+        headers: { 'X-CampusPal-Format': '2', Authorization: 'Bearer ' + token },
         body: JSON.stringify(payload),
       })
       const body = await res.json()
@@ -45,6 +45,8 @@ test('Postgres preserves beta accounts, gifts, plans and balances between server
   const to = b.state.id
   const invite = (await post('message', a.token, { to, kind: 'invite', body: 1 })).state.messages[0]
   await post('accept', b.token, { message: invite.id })
+  await post('discover', a.token, { from: 7, spot: 4, island: 0 })
+  await post('discover', a.token, { from: 4, spot: 1, island: 0 })
   const start = (await post('start', a.token)).state.walking
   now += 1800000
   await post('finish', a.token, { to, meters: 3500, start, offset: 0 })
@@ -56,6 +58,8 @@ test('Postgres preserves beta accounts, gifts, plans and balances between server
   const second = await boot()
   const { state } = await second('login', '', account)
   assert.equal(state.balance, 1500)
+  assert.equal(state.journey.trail.spot, 1)
+  assert.ok(state.earned[11] && state.earned[14] && state.earned[15])
   assert.equal(state.journey.total, 35)
   const claim = await second('collect', a.token, { start: state.journey.started })
   assert.equal(claim.state.journey.total, 37)

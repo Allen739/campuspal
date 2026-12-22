@@ -1,3 +1,6 @@
+import { Invite } from './src/Invite'
+import { Trail } from './src/world/Trail'
+import { useAlerts } from './src/Alerts'
 import { Connect } from './src/Connect'
 import { Atlas, CottageSheet, Preview, Focus, Reward } from './src/Atlas'
 import { useContext, useEffect, useRef, useState } from 'react'
@@ -217,6 +220,10 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
     })
     return () => sub.remove()
   }, [tab])
+  useAlerts(data, (id) => {
+    select(2)
+    open({ page: 'chat', id })
+  })
   if (!data)
     return (
       <View style={{ flex: 1, ...center, gap: 18, padding: 25 }}>
@@ -254,16 +261,18 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
         },
       }}
     >
-      <Screen tab={tab} layer={layer} notice={notice} offline={offline} />
+      <Screen token={token} tab={tab} layer={layer} notice={notice} offline={offline} />
     </Context.Provider>
   )
 }
 function Screen({
+  token,
   tab,
   layer,
   notice,
   offline,
 }: {
+  token: string
   tab: number
   layer: Layer | null
   notice: string
@@ -306,7 +315,12 @@ function Screen({
       {layer?.page === 'free' && <FreeNow notice={notice} />}
       {layer?.page === 'place' && <PlaceGroup id={layer.id!} notice={notice} />}
       {layer?.page === 'status' && <Status notice={notice} />}
-      {layer?.page === 'profile' && <Profile notice={notice} />}
+      {layer?.page === 'profile' && <Profile token={token} notice={notice} />}
+      {layer?.page === 'trail' && <Trail notice={notice} key={s.journey.island} />}
+      {layer?.page === 'invite' && <Invite notice={notice} />}
+      {layer?.page === 'plan' && friend && (
+        <Chat key={'plan' + friend.id} p={friend} notice={notice} plan />
+      )}
       {layer?.page === 'chat' && friend && <Chat key={friend.id} p={friend} notice={notice} />}
       {layer?.page === 'badges' && <Badges start={layer.id ?? 2} notice={notice} />}
       {layer?.page === 'walk' && <Walk notice={notice} tracker={tracker} friend={layer.id} />}

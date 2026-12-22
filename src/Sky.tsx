@@ -5,7 +5,7 @@ import { Drift, Float } from './Motion'
 export function Spark({ size = 20, color = '#fff' }: { size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 32 32">
-      <Path d="M16 0Q18 14 32 16Q18 18 16 32Q14 18 0 16Q14 14 16 0" fill={color} />
+      <Path d="M3 18Q2 3 26 4C31 23 18 30 7 22L2 29L0 26L18 11Q11 15 3 18Z" fill={color} />
     </Svg>
   )
 }

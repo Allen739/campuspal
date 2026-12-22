@@ -34,7 +34,7 @@ test('Two friends walk, earn, spend and share privately across a server restart'
   async function request(endpoint, token = '', data = {}, expected = 200) {
     const r = await fetch('http://127.0.0.1:' + app.address().port + '/api/' + endpoint, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + token },
+      headers: { 'X-CampusPal-Format': '2', Authorization: 'Bearer ' + token },
       body: JSON.stringify(data),
     })
     const result = await r.json()
@@ -83,7 +83,8 @@ test('Two friends walk, earn, spend and share privately across a server restart'
   const { state } = await A('finish', { ...walk, paused: 120 })
   assert.equal(state.history[0].seconds, 1680)
   assert.equal(state.balance, 2350)
-  assert.equal(state.earned.filter(Boolean).length, 4)
+  assert.equal(state.earned.slice(0, 9).filter(Boolean).length, 4)
+  assert.ok(state.earned[14])
   assert.equal(state.history[0].buddy, 'Bella')
   await A('finish', walk, 400)
   await A('buy', { item: 0 })
@@ -116,7 +117,7 @@ test('Live plans, private directions, replies, reactions, dismissal and gifting'
   async function post(token, path, body = {}, expected = 200) {
     const r = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + token },
+      headers: { 'X-CampusPal-Format': '2', Authorization: 'Bearer ' + token },
       body: JSON.stringify(body),
     })
     const result = await r.json()

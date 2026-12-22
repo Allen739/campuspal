@@ -18,6 +18,15 @@ export const awards = [
   ['On a roll', 'Walk on three different days.'],
   ['After dark', 'Set off after the streetlights come on.'],
   ['Better together', 'Walk with three different friends.'],
+  ['First breath', 'Collect your first focus spark.'],
+  ['Deep work', 'Earn 10 sparks from focus sessions.'],
+  ['Trail scout', 'Stamp three stops in one world.'],
+  ['Sunbird keeper', 'Stamp seven stops in one world.'],
+  ['World guide', 'Discover all 15 stops in one world.'],
+  ['Plans made', 'Have a meetup confirmed with a friend.'],
+  ['Parcel pal', 'Send your first gift.'],
+  ['Fresh paint', 'Choose a new roof colour for your cottage.'],
+  ['Island hopper', 'Explore the trails of three different worlds.'],
 ] as const
 export const products = ['Bow tie', 'Shades', 'Headphones', 'Heart glasses', 'Star glasses']
 export const costs = [2000, 3000, 14000, 5000, 8000]
@@ -40,7 +49,7 @@ export type Message = {
   id: number
   src: number
   dst: number
-  kind: 'gift' | 'text' | 'badge' | 'invite' | 'photo' | 'wave'
+  kind: 'postcard' | 'gift' | 'text' | 'badge' | 'invite' | 'photo' | 'wave'
   body: string
   at: number
   seen: number

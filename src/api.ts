@@ -55,11 +55,12 @@ export async function saveToken(token: string) {
   } else if (token) await SecureStore.setItemAsync(sessionKey(), token)
   else await SecureStore.deleteItemAsync(sessionKey())
 }
-export async function post(
+type ResponseData = { state: Snapshot; token: string; uri: string }
+export async function post<R = ResponseData>(
   path: string,
   token: string,
   p: object = {},
-): Promise<{ state: Snapshot; token: string; uri: string }> {
+): Promise<R> {
   const ctl = new AbortController(),
     // A free service can take a minute to wake. Never repeat a write on timeout.
     timer = setTimeout(
@@ -70,7 +71,11 @@ export async function post(
     const response = await fetch(server + '/api/' + path, {
       method: 'POST',
       signal: ctl.signal,
-      headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + token },
+      headers: {
+        'content-type': 'application/json',
+        'X-CampusPal-Format': '2',
+        Authorization: 'Bearer ' + token,
+      },
       body: JSON.stringify(p),
     })
     const data = await response.json()

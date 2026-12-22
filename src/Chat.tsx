@@ -1,3 +1,5 @@
+import { Postcard } from './world/Mail'
+import { destination } from './journey'
 import { Emblem } from './Emblem'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -42,6 +44,8 @@ function status(p: Person) {
 }
 function preview(m: Message) {
   switch (m.kind) {
+    case 'postcard':
+      return 'Postcard from ' + destination(+m.body).name
     case 'gift':
       return 'Gift · ' + products[+m.body]
     case 'text':
@@ -260,7 +264,9 @@ function Bubble({ m, p, reply }: { m: Message; p: Person; reply: () => void }) {
           </T>
         </View>
       )}
-      {m.kind === 'photo' ? (
+      {m.kind === 'postcard' ? (
+        <Postcard island={+m.body} from={mine ? me.name : p.name} />
+      ) : m.kind === 'photo' ? (
         <Photo id={m.id} />
       ) : m.kind === 'gift' ? (
         <Tap
@@ -328,12 +334,13 @@ function Bubble({ m, p, reply }: { m: Message; p: Person; reply: () => void }) {
     </View>
   )
 }
-export function Chat({ p, notice }: { p: Person; notice: string }) {
+export function Chat({ p, notice, plan = false }: { p: Person; notice: string; plan?: boolean }) {
   const { s, send, me, notify } = useApp()
   const [text, set] = useState(''),
-    [invite, toggle] = useState(false),
+    [invite, toggle] = useState(plan),
     [reply, quote] = useState<Message>(),
     [busy, wait] = useState(false)
+  const [linesHeight, resize] = useState(48)
   const lastTyped = useRef(0),
     input = useRef<React.ComponentRef<typeof TextInput>>(null)
   const messages = s.messages.filter((m) => m.src === p.id || m.dst === p.id)
@@ -352,7 +359,7 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
     wait(true)
     const result = await send('message', { to: p.id, kind, body, reply: reply?.id })
     if (result) {
-      if (kind === 'text') set('')
+      if (kind === 'text') set((current) => (current === body ? '' : current))
       quote(undefined)
       toggle(false)
     }
@@ -388,6 +395,7 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
         ref={ref}
         style={{ flex: 1 }}
         onLayout={end}
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 15, gap: 10, flexGrow: 1, justifyContent: 'flex-end' }}
       >
@@ -479,13 +487,21 @@ export function Chat({ p, notice }: { p: Person; notice: string }) {
               color: ink,
               fontFamily: 'Body',
               paddingHorizontal: 10,
-              height: 48,
+              height: text ? linesHeight : 48,
+              paddingVertical: 12,
+              lineHeight: 22,
             }}
+            multiline
+            onContentSizeChange={(e) =>
+              resize(Math.min(108, Math.max(48, Math.ceil(e.nativeEvent.contentSize.height) + 4)))
+            }
             placeholderTextColor="#96969e"
             placeholder={'Message ' + p.name}
             value={text}
-            editable={!busy}
-            onFocus={() => toggle(false)}
+            onFocus={() => {
+              toggle(false)
+              end()
+            }}
             ref={input}
             onChangeText={(value) => {
               set(value)

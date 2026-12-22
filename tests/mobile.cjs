@@ -10,7 +10,7 @@ let browser,
 async function call(path, token, data = {}) {
   const r = await fetch(base + '/api/' + path, {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + token },
+    headers: { 'X-CampusPal-Format': '2', Authorization: 'Bearer ' + token },
     body: JSON.stringify(data),
   })
   const result = await r.json()
@@ -107,6 +107,34 @@ async function account(page, join = false) {
   }
   await daylight(p)
   await capture(p, 'first')
+  await click('Make a plan')
+  await see('Share circle invite')
+  await click('Close')
+  await click('Explore on foot')
+  await capture(p, 'trail')
+  await click('Lost letters')
+  await see('The lost letters')
+  await capture(p, 'letters')
+  await click('Close letters')
+  await p.emulateMedia({ reducedMotion: 'no-preference' })
+  await p.waitForTimeout(180)
+  await click('Go to Varsity Café')
+  await see('On the way…')
+  await see('Varsity Café')
+  await p.waitForFunction(() => !document.body.innerText.includes('On the way…'))
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await see('Passport · 2/15')
+  await click('Go to Reading Room')
+  await see('Passport · 3/15')
+  await capture(p, 'scarf')
+  await click('Trail passport')
+  await capture(p, 'passport')
+  await click('Travel to Clock Hall')
+  await p.waitForFunction(() => document.body.innerText.includes('Follow the paths'), null, {
+    timeout: 7000,
+  })
+  await click('Back to social map')
+  await see('Continue exploring')
   await click('Explore the boat route')
   await see('Your atlas')
   await capture(p, 'atlas')
@@ -141,6 +169,10 @@ async function account(page, join = false) {
   await click('Visit Koi Garden')
   await capture(p, 'garden')
   await measureMotion('Koi Garden')
+  await click('Explore on foot')
+  await see('Passport · 0/15')
+  await capture(p, 'sakura')
+  await click('Back to social map')
   await click('Visit cottage')
   await click('Roof 3')
   await p.waitForFunction(
@@ -148,7 +180,7 @@ async function account(page, join = false) {
       const data = await (
         await fetch('/api/state', {
           method: 'POST',
-          headers: { Authorization: 'Bearer ' + token },
+          headers: { 'X-CampusPal-Format': '2', Authorization: 'Bearer ' + token },
           body: '{}',
         })
       ).json()
@@ -174,12 +206,42 @@ async function account(page, join = false) {
   await click('Free now')
   await see('Callum')
   await click('Close')
+  await click('Explore on foot')
+  for (let i = 0; i < 3; i++) {
+    await click('Lost letters')
+    if (await p.getByText('Signed and sealed', { exact: true }).isVisible()) break
+    const next = p.getByRole('button', { name: /^Find letter at / }).nth(i)
+    await next.click({ timeout: 6000 })
+    await p.waitForFunction(() => !document.body.innerText.includes('On the way…'), null, {
+      timeout: 6500,
+    })
+  }
+  if (!(await p.getByText('Signed and sealed', { exact: true }).isVisible()))
+    await click('Lost letters')
+  await click('Send postcard to Callum')
+  await see('Wish you were here! · Allen')
+  await capture(p, 'postcard')
+  assert.ok((await call('state', friend)).state.messages.some((m) => m.kind === 'postcard'))
+  await click('Close')
+  await click('Make a plan')
+  await click('Plan with Callum')
+  await see('Send invitation')
+  await click('Close')
   await click('Chats')
   await see('Callum')
   await click('Message Callum')
-  await p.getByPlaceholder('Message Callum').fill('Come and find me.')
+  const composer = p.getByPlaceholder('Message Callum')
+  const viewport = p.viewportSize()
+  await composer.focus()
+  await p.setViewportSize({ width: viewport.width, height: 430 })
+  await composer.fill('One\ntwo\nthree\nfour')
+  await p.waitForTimeout(250)
+  const box = await composer.boundingBox()
+  assert.ok(box.y >= 0 && box.y + box.height <= 430, 'Composer should fit in a resized window')
+  await composer.fill('Come and find me.')
   await click('Send')
   await see('Come and find me.')
+  await p.setViewportSize(viewport)
   const chooser = p.waitForEvent('filechooser', { timeout: 5000 })
   await click('Send photo')
   await (await chooser).setFiles('assets/icon.png')
@@ -228,6 +290,7 @@ async function account(page, join = false) {
   await see('12 m', b)
   await click('Finish walk', b)
   await see('First steps', b)
+  await capture(b, 'summary')
   await click('Close', b)
   await click('Close')
   await click('Map')
@@ -271,6 +334,9 @@ async function account(page, join = false) {
   await click('Explore worlds')
   await click('Back to the first worlds')
   await click('Visit Neon Crossing')
+  await click('Explore on foot')
+  await capture(p, 'citytrail')
+  await click('Back to social map')
   await capture(p, 'city')
   const { destination, frontier } = await import('../src/journey.ts')
   const current = frontier((await call('state', token)).state.journey.total)
@@ -289,6 +355,7 @@ async function account(page, join = false) {
   await capture(p, 'leaderboard')
   await click('Open badges')
   await click('Switch badge layout')
+  await capture(p, 'collection')
   await click('First steps')
   await capture(p, 'badges')
   await click('Wear it')

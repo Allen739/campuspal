@@ -1,0 +1,43 @@
+name: CampusPal Android update
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'assets/**', 'App.tsx', 'index.ts']
+  workflow_dispatch:
+    inputs:
+      channel:
+        type: choice
+        description: Signed builds to update
+        options: [preview, production]
+        default: preview
+permissions:
+  contents: read
+concurrency:
+  group: mobile-update-${{ inputs.channel || 'preview' }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.AUTO_PREVIEW == 'true')
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.channel || 'preview' }}
+    env:
+      EXPO_PUBLIC_PROJECT_ID: ${{ vars.EXPO_PUBLIC_PROJECT_ID }}
+      CAMPUSPAL_CHANNEL: ${{ inputs.channel || 'preview' }}
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run verify
+      - name: Publish compatible Android update
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          test -n "$EXPO_PUBLIC_PROJECT_ID" && test -n "$EXPO_TOKEN" || exit 1
+          npx --yes eas-cli update --platform android --channel "$CAMPUSPAL_CHANNEL" --environment "$CAMPUSPAL_CHANNEL" --message "$GITHUB_SHA" --non-interactive
