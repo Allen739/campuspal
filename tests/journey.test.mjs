@@ -38,8 +38,11 @@ test('Focus rewards and walks are atomic, private to a circle and permanent', as
   const visit = (from, spot, status = 200, island = 0) =>
     post('discover', a.token, { from, spot, island }, status)
   await visit(7, 0, 400)
+  await post('discover', a.token, { island: 0, from: 7, spot: 0, path: [4, 0] }, 400)
+  await post('discover', a.token, { island: 0, from: 7, spot: 0, path: [4, 1, 0] })
+  await post('discover', a.token, { island: 0, from: 0, spot: 7, path: [1, 4, 7] })
   await visit(7, 8, 400, 1)
-  await post('wear', a.token, { item: 11 }, 400)
+  await post('wear', a.token, { item: 13 }, 400)
   const card = { kind: 'postcard', body: 0, to: b.state.id }
   await post('message', a.token, card, 400)
   const path = [7, 4, 1, 0, 3, 6, 9, 12, 13, 14, 11, 10, 7, 8, 5, 2]

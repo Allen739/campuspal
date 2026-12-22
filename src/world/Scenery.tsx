@@ -1,3 +1,4 @@
+import { Landmark, special } from './Landmarks'
 import { memo, useContext, useEffect, useRef } from 'react'
 import { Animated, View, Easing } from 'react-native'
 import Svg, { Path, G, Ellipse, Rect, Circle, Defs, Use } from 'react-native-svg'
@@ -9,6 +10,7 @@ const shadow = '#16475a',
   wood = '#874a39'
 export function House({ theme: t, stop, night }: { theme: Theme; stop: number; night: boolean }) {
   const name = t.stops[stop]![0]
+  if (special.test(name)) return <Landmark name={name} night={night} />
   const cafe = /Bar|Café|Tea|Alley|Bakery|Hut|Market|Cart|Kitchen|Matcha|Shack/.test(name)
   const tower = /Clock|Station|Tower|Observatory|Light/.test(name)
   const shrine = /Temple|Pagoda|Shrine|Lantern/.test(name)
@@ -241,14 +243,64 @@ export const Block = memo(function Block({
         </G>
       )}
       <Use href={'#' + tree} transform="translate(48 108) scale(.8)" />
-      <G x={112} y={200}>
+      <G
+        transform={`translate(112 200) scale(${city || t.biome === 8 || id === 7 ? 0.85 : 0.74 + (id % 3) * 0.07})`}
+      >
         <House theme={t} stop={id} night={night} />
       </G>
       {!water && <Use href={'#' + tree} transform="translate(104 383) scale(1.06)" />}
       <Use href={'#' + tree} transform={`translate(299 ${112 + shift}) scale(1.1)`} />
       <Use href={'#' + tree} transform="translate(328 190) scale(.76)" />
       <Use href={'#' + tree} transform="translate(34 216) scale(.63)" />
-      <G x={275} y={219}>
+      {t.biome === 8 && (
+        <G>
+          {[10, 43, 83, 119, 150].map((x, i) => (
+            <G key={x} x={x} y={306 + (i % 2) * 13}>
+              <Path d="M0 0V-32" stroke="#304053" strokeWidth={4} />
+              <Path d="M-11 -24H11L4 -34H-4Z" fill="#374758" />
+              <Rect
+                x={-7}
+                y={-24}
+                width={14}
+                height={14}
+                rx={2}
+                fill="#ffbc58"
+                stroke="#8a4c46"
+                strokeWidth={2}
+              />
+            </G>
+          ))}
+        </G>
+      )}
+      {t.biome === 9 && (
+        <G>
+          <Rect
+            x={264}
+            y={286}
+            width={70}
+            height={29}
+            rx={5}
+            fill="#293351"
+            stroke="#63fce4"
+            strokeWidth={4}
+          />
+          <Path
+            d="M276 300H314M306 294L318 300 306 306"
+            stroke="#fff2a3"
+            strokeWidth={4}
+            fill="none"
+          />
+        </G>
+      )}
+      <G transform={`translate(${id % 2 ? 145 : 83} 93) rotate(-15)`}>
+        {[0, 1, 2].map((i) => (
+          <G key={i} x={i * 13}>
+            <Circle r={6} fill={i % 2 ? '#fff7e1' : '#ff9265'} />
+            <Circle r={2} fill="#f6b354" />
+          </G>
+        ))}
+      </G>
+      <G x={300} y={212}>
         <Ellipse rx={17} ry={6} opacity={0.23} fill={shadow} />
         <Path d="M0 0V-48H-20" stroke="#3a4652" strokeWidth={5} fill="none" />
         <Rect
@@ -293,6 +345,7 @@ export function useWeather() {
 export function Current({ island, clock }: { island: number; clock: Animated.Value }) {
   const { biome } = guide(island)
   const train = biome === 9
+  const still = useContext(Reduced)
   const x = clock.interpolate({
     inputRange: [0, 0.37, 0.55, 1],
     outputRange: train ? [-860, -114, -114, 760] : [-460, -65, 80, 495],
@@ -308,7 +361,7 @@ export function Current({ island, clock }: { island: number; clock: Animated.Val
         position: 'absolute',
         top: train ? 64 : 73,
         left: 0,
-        transform: [{ translateX: x }, { translateY: y }],
+        transform: [{ translateX: still ? (train ? -146 : 36) : x }, { translateY: y }],
       }}
     >
       {train ? (

@@ -116,7 +116,13 @@ async function account(page, join = false) {
   await see('The lost letters')
   await capture(p, 'letters')
   await click('Close letters')
+  await p.emulateMedia({ reducedMotion: 'no-preference' })
+  await p.waitForTimeout(180)
   await click('Go to Varsity Café')
+  await see('On the way…')
+  await see('Varsity Café')
+  await p.waitForFunction(() => !document.body.innerText.includes('On the way…'))
+  await p.emulateMedia({ reducedMotion: 'reduce' })
   await see('Passport · 2/15')
   await click('Go to Reading Room')
   await see('Passport · 3/15')
@@ -199,6 +205,23 @@ async function account(page, join = false) {
   await click('I’m free for an hour')
   await click('Free now')
   await see('Callum')
+  await click('Close')
+  await click('Explore on foot')
+  for (let i = 0; i < 3; i++) {
+    await click('Lost letters')
+    if (await p.getByText('Signed and sealed', { exact: true }).isVisible()) break
+    const next = p.getByRole('button', { name: /^Find letter at / }).nth(i)
+    await next.click({ timeout: 6000 })
+    await p.waitForFunction(() => !document.body.innerText.includes('On the way…'), null, {
+      timeout: 6500,
+    })
+  }
+  if (!(await p.getByText('Signed and sealed', { exact: true }).isVisible()))
+    await click('Lost letters')
+  await click('Send postcard to Callum')
+  await see('Wish you were here! · Allen')
+  await capture(p, 'postcard')
+  assert.ok((await call('state', friend)).state.messages.some((m) => m.kind === 'postcard'))
   await click('Close')
   await click('Make a plan')
   await click('Plan with Callum')

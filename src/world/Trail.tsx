@@ -232,53 +232,56 @@ export function Trail({ notice }: { notice: string }) {
     if (lock.current) return
     show(false)
     reset()
-    if (to === spot) return
+    if (to === spot && !mail) {
+      useStop()
+      return
+    }
     lock.current = true
     travel(true)
     celebrate('')
-    let at = spot
+    const path = route(spot, to)
+    if (!path.length) path.push(to)
     try {
-      for (const next of route(spot, to)) {
-        if (!live.current) break
-        const animation = new Promise<void>((resolve) => {
-          if (reduced) {
-            hero.setValue(point(next))
-            resolve()
-          } else
+      const animation = new Promise<void>((resolve) => {
+        if (reduced) {
+          hero.setValue(point(to))
+          resolve()
+          return
+        }
+        Animated.sequence(
+          path.map((next) =>
             Animated.timing(hero, {
               toValue: point(next),
-              duration: 850,
+              duration: path.length > 2 ? 570 : 840,
               easing: Easing.inOut(Easing.quad),
               useNativeDriver: native,
-            }).start(() => resolve())
-        })
-        const [result] = await Promise.all([
-          send('discover', { island, spot: next, from: at }),
-          animation,
-        ])
-        if (!live.current) break
-        if (!result?.journey.trail) {
-          hero.setValue(point(at))
-          celebrate('Couldn’t save this stop. Check your connection and try again.')
-          break
-        }
-        at = next
-        arrive(at)
-        const earned = stampCount(result.journey.trail.stamps)
-        const award = goals.reduce(
-          (best, goal, i) => (earned >= goal && count < goal ? i : best),
-          -1,
-        )
-        if (result.journey.delivery?.pieces === 7 && j.delivery?.pieces !== 7)
-          celebrate('All three letters found! Your postcard is ready to send.')
-        else if (award >= 0)
-          celebrate(
-            ranks[award] +
-              ' · ' +
-              ['Red scarf earned', 'Your sunbird joins you', 'Guide crown earned'][award],
-          )
-        feedback(award >= 0)
+            }),
+          ),
+        ).start(() => resolve())
+      })
+      const [result] = await Promise.all([
+        send('discover', { island, spot: to, from: spot, path }),
+        animation,
+      ])
+      if (!live.current) return
+      if (!result?.journey.trail) {
+        hero.setValue(point(spot))
+        celebrate('Couldn’t save the trip. Refreshing your trail…')
+        void send('state')
+        return
       }
+      arrive(to)
+      const earned = stampCount(result.journey.trail.stamps)
+      const award = goals.reduce((best, goal, i) => (earned >= goal && count < goal ? i : best), -1)
+      if (result.journey.delivery?.pieces === 7 && j.delivery?.pieces !== 7)
+        celebrate('All three letters found! Your postcard is ready to send.')
+      else if (award >= 0)
+        celebrate(
+          ranks[award] +
+            ' · ' +
+            ['Red scarf earned', 'Your sunbird joins you', 'Guide crown earned'][award],
+        )
+      feedback(award >= 0)
     } finally {
       lock.current = false
       if (live.current) travel(false)
@@ -305,7 +308,7 @@ export function Trail({ notice }: { notice: string }) {
         <Pressable
           accessible={false}
           disabled={moving}
-          onPress={() => move(i)}
+          onPress={() => (i === spot ? reset() : move(i))}
           style={{ position: 'absolute', inset: 0 }}
         />
         <Tap
@@ -417,6 +420,7 @@ export function Trail({ notice }: { notice: string }) {
             <Tap
               label="Trail passport"
               style={{ ...pill, ...row, gap: 8, flex: 1, paddingHorizontal: 10 }}
+              disabled={moving}
               onPress={() => show(true)}
             >
               <Emblem name={worldIcons[t.biome]!} size={27} />
@@ -461,7 +465,12 @@ export function Trail({ notice }: { notice: string }) {
               <T bold={3} size={21} style={{ flex: 1 }} lines={1}>
                 {moving ? 'On the way…' : title}
               </T>
-              <Tap label="Open route map" onPress={() => show(true)} style={{ padding: 7 }}>
+              <Tap
+                label="Open route map"
+                disabled={moving}
+                onPress={() => show(true)}
+                style={{ padding: 7 }}
+              >
                 <T size={14} bold={2}>
                   All stops
                 </T>

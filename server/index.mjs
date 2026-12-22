@@ -455,37 +455,53 @@ export function createApp(
         const current = await journey(u)
         check(current.island === p.island, 'Reopen this world to explore it.')
         const { spot, stamps } = await trail(id, current.island)
-        check(
-          p.spot === spot || (p.from === spot && neighbours(spot).includes(p.spot)),
-          'Follow a connecting path from your current stop.',
-        )
+        // A trip between two stops costs one round trip, even across the entire map.
+        const path = p.path ?? [p.spot]
+        check(Array.isArray(path) && path.length > 0 && path.length <= 6 && path.at(-1) === p.spot)
+        check(p.from === spot || p.spot === spot, 'Your pal moved. Reopen this trail.')
+        let visited = stamps | (1 << spot)
+        if (p.from === spot) {
+          for (const [i, stop] of path.entries()) {
+            const last = i === 0 ? spot : path[i - 1]
+            check(
+              neighbours(last).includes(stop) || (path.length === 1 && stop === spot),
+              'Follow a connecting path from your current stop.',
+            )
+            visited |= 1 << stop
+          }
+        }
         await run(
           'INSERT INTO trails(uid,island,spot,stamps) VALUES(?,?,?,?) ON CONFLICT(uid,island) DO UPDATE SET spot=excluded.spot,stamps=excluded.stamps',
           id,
           current.island,
           p.spot,
-          stamps | (1 << spot) | (1 << p.spot),
+          visited,
         )
         const mail = await delivery(id, current.island, t)
-        const piece = deliveryRoute(current.island, mail.day).indexOf(p.spot)
-        if (piece !== -1) {
+        const pieces = deliveryRoute(current.island, mail.day).reduce(
+          (mask, stop, i) =>
+            (p.from === spot ? path : [spot]).includes(stop) ? mask | (1 << i) : mask,
+          mail.pieces,
+        )
+        if (pieces !== mail.pieces) {
           await run(
             'INSERT INTO postcards(uid,island,day,pieces) VALUES(?,?,?,?) ON CONFLICT(uid,island,day) DO UPDATE SET pieces=excluded.pieces',
             id,
             current.island,
             mail.day,
-            mail.pieces | (1 << piece),
+            pieces,
           )
           await run('DELETE FROM postcards WHERE uid=? AND day<? AND pieces!=7', id, mail.day)
         }
-        const count = stampCount(stamps | (1 << spot) | (1 << p.spot))
+        const count = stampCount(visited)
         for (const [goal, item] of [
           [3, 11],
           [7, 12],
           [15, 13],
         ])
-          if (count >= goal) await grant(id, item)
-        if ((await get('SELECT count(*) n FROM trails WHERE uid=?', id)).n >= 3) await grant(id, 17)
+          if (count >= goal && stampCount(stamps) < goal) await grant(id, item)
+        if (!stamps && (await get('SELECT count(*) n FROM trails WHERE uid=?', id)).n >= 3)
+          await grant(id, 17)
         return { state: await snapshot(u) }
       }
       case 'travel': {
