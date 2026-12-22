@@ -11,6 +11,12 @@ module.exports = ({ config }) => {
   const channel = process.env.EAS_BUILD_PROFILE || process.env.CAMPUSPAL_CHANNEL || 'preview'
   return {
     ...config,
+    android: {
+      ...config.android,
+      ...(process.env.GOOGLE_SERVICES_JSON
+        ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
+        : {}),
+    },
     extra: { ...config.extra, eas: { ...config.extra?.eas, projectId } },
     runtimeVersion: { policy: 'fingerprint' },
     updates: {
