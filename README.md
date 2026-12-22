@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Allen739/campuspal/releases/download/v1.0.1-beta.2/CampusPal-1.0.1-arm64.apk">Download the previous Android beta</a></strong> ·
+  <strong><a href="https://github.com/Allen739/campuspal/releases/download/v1.1.0-beta.3/CampusPal-1.1.0-arm64.apk">Download Android 1.1.0</a></strong> ·
   <a href="https://campuspal-10t1.onrender.com/">Open the web app</a> ·
   <a href="#quick-start">Run locally</a> ·
   <a href="docs/deployment.md">Deploy</a>
@@ -15,7 +15,7 @@ CampusPal turns walks and study breaks into a shared adventure for a private cir
 
 Everyone unlocks the same islands, even when friends are on different schedules. Each person chooses where to explore, how to decorate their cottage and when to meet up.
 
-> **Preview of 1.1** · The trail and passport previews show the development build. The linked Android download still installs Beta 2. The new experience requires the updated API and a newly signed build. See [how to enable updates and notifications](docs/deployment.md#from-beta-2-to-over-the-air-updates).
+> **Android 1.1.0 · Beta 3** · Open **Explore on foot** to start a trail. You can install this release over Beta 2. Push notifications and over-the-air updates are off in this APK. [Release notes](https://github.com/Allen739/campuspal/releases/tag/v1.1.0-beta.3)
 
 ## Explore on foot
 
@@ -60,15 +60,15 @@ Tap a pair of glasses, headphones or the bow tie to preview it before spending a
   <a href="docs/screenshots/wardrobe.webp"><img src="docs/screenshots/wardrobe.webp" width="580" alt="All eight characters, each shown with five accessories and a badge"></a>
 </p>
 
-### Install or update
+</details>
 
-1. On an **ARM64 phone running Android 7 or later**, sign in to GitHub with repository access and open [Beta 2](https://github.com/Allen739/campuspal/releases/tag/v1.0.1-beta.2). Choose **CampusPal-1.0.1-arm64.apk** under **Assets**. Invited testers without repository access can get the signed APK from their organizer.
-2. Open the APK. If you installed Beta 1, choose **Update**. Keep the existing installation in place. This build uses the same package and signing key.
+## Install or update
+
+1. On an **ARM64 phone running Android 7 or later**, [download the signed APK](https://github.com/Allen739/campuspal/releases/download/v1.1.0-beta.3/CampusPal-1.1.0-arm64.apk).
+2. Open the APK. If you installed Beta 1 or Beta 2, choose **Update**. Keep the existing installation in place. This build uses the same package and signing key.
 3. Choose **Create a circle** or **Join with a code**. Returning users can sign in to their existing accounts. Keep your circle code private.
 
 The release APK connects to [the hosted CampusPal service](https://campuspal-10t1.onrender.com/) automatically. The first connection may take a minute after the service has been idle. If a custom build asks for a server address, confirm it with your organizer before signing in.
-
-</details>
 
 ## Your first island
 
