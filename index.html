@@ -155,7 +155,9 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        min-height: max(720px, 100svh);
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
       }
       .sky,
       .scenery {
@@ -172,7 +174,7 @@
         align-items: center;
         justify-content: space-between;
         z-index: 4;
-        padding: clamp(20px, 3.8vh, 46px) clamp(24px, 4.3vw, 86px) 0;
+        padding: max(env(safe-area-inset-top), clamp(20px, 3.8vh, 46px)) clamp(24px, 4.3vw, 86px) 0;
         gap: 10px;
       }
       .brand {
@@ -604,7 +606,8 @@
         border-radius: 37px;
         padding: 0;
         width: min(720px, 94vw);
-        max-height: 92svh;
+        max-height: 92vh;
+        max-height: 92dvh;
         color: var(--ink);
         background: #fff;
         box-shadow: 0 24px 100px #0d25382e;
@@ -814,11 +817,8 @@
         }
       }
       @media (max-width: 740px), (max-aspect-ratio: 4/5) {
-        #page {
-          min-height: max(720px, 100svh);
-        }
         header {
-          padding: 20px 5% 0;
+          padding: max(20px, env(safe-area-inset-top)) 5% 0;
         }
         .actions {
           gap: 8px;
@@ -845,10 +845,10 @@
           letter-spacing: -1.25px;
         }
         .hero {
-          margin-top: clamp(52px, 8.1svh, 102px);
+          margin-top: min(8svh, 96px);
         }
         h1 {
-          font-size: min(11.1vw, 78px);
+          font-size: min(11.1vw, 6.7vh, 78px);
           line-height: 0.99;
           letter-spacing: -0.048em;
         }
@@ -984,7 +984,7 @@
           padding: 0 22px;
         }
       }
-      @media (max-width: 370px) {
+      @media (max-width: 389px) {
         header {
           padding-inline: 12px;
         }
@@ -998,43 +998,10 @@
           padding: 0 11px;
           font-size: 13px;
         }
-        .hero {
-          margin-top: 58px;
-        }
-        .hero p {
-          font-size: 14px;
-        }
         .picker {
           margin-right: 38px;
         }
       }
-      @media (max-height: 720px) {
-        .hero {
-          margin-top: 30px;
-        }
-        .plane {
-          top: 84px;
-        }
-        .hero p {
-          margin-top: 20px;
-        }
-        .downloads {
-          margin-top: 15px;
-        }
-      }
-      @media (max-width: 740px) and (max-height: 720px) {
-        .hero {
-          margin-top: 54px;
-        }
-        .plane {
-          top: 65px;
-          width: 28%;
-        }
-        .flock {
-          top: 80px;
-        }
-      }
-
       .paused dialog[open] {
         animation: none;
       }
@@ -1081,19 +1048,16 @@
           transform: translateY(47px);
         }
         .pal.me {
-          top: 67.5%;
+          top: 69%;
         }
         .pal.priya {
           top: 76%;
         }
       }
       @media (max-width: 600px) {
-        .hero {
-          margin-top: clamp(58px, 8svh, 96px);
-        }
         .plane {
           top: 9%;
-          width: 25%;
+          width: min(25%, 11vh);
           left: 0;
         }
         .landscape > [data-land] {
@@ -1133,52 +1097,6 @@
           font-size: 14px;
         }
       }
-      @media (max-height: 710px) and (max-width: 500px) {
-        #page {
-          min-height: max(642px, 100svh);
-        }
-        .hero {
-          margin-top: 42px;
-        }
-        .hero p {
-          margin-top: 15px;
-          font-size: 14px;
-          max-width: 23em;
-        }
-        .downloads {
-          margin-top: 14px;
-        }
-        .flock,
-        .plane,
-        .c3 {
-          display: none;
-        }
-        footer {
-          bottom: 12px;
-        }
-        .pal.me {
-          --d: 74px;
-        }
-      }
-      @media (max-width: 740px) and (min-width: 501px) and (max-height: 840px) {
-        .plane {
-          display: none;
-        }
-        .hero {
-          margin-top: 42px;
-        }
-        h1 {
-          font-size: clamp(48px, 8.5vw, 62px);
-        }
-        .hero p {
-          margin-top: 16px;
-          font-size: 16px;
-          max-width: 28em;
-        }
-        .pal.me {
-          top: 71%;
-        }
-      }
       @media (min-width: 741px) and (max-width: 1024px) and (min-aspect-ratio: 4/5) {
         h1 {
           font-size: 7.8vw;
@@ -1188,6 +1106,229 @@
         }
         .flock {
           top: 25%;
+        }
+      }
+      /* Leave room for the animated characters and their messages above the picker. */
+      @media (max-height: 840px), (min-width: 741px) and (max-height: 940px) {
+        header {
+          padding-top: max(env(safe-area-inset-top), min(2.5vh, 20px));
+        }
+        .brand {
+          font-size: clamp(18px, min(5.5vw, 3.6vh), 28px);
+        }
+        .hero {
+          margin-top: 3vh;
+        }
+        h1 {
+          font-size: min(7.8vw, 10.5vh);
+        }
+        .hero p {
+          margin-top: 2.6vh;
+          font-size: clamp(14px, 2.4vh, 18px);
+          max-width: 29em;
+        }
+        .downloads {
+          margin-top: 2.3vh;
+        }
+        .downloads .store {
+          font-size: clamp(12px, min(4.3vw, 2.65vh), 20px);
+        }
+        footer {
+          bottom: max(2.2vh, env(safe-area-inset-bottom));
+        }
+        .pal.me {
+          top: 73%;
+          --d: min(11vw, 14vh);
+        }
+        .pal {
+          --d: min(10vw, 12vh);
+        }
+        .bubble {
+          padding: 7px 10px;
+          font-size: 13px;
+          max-width: min(180px, 34vw);
+        }
+      }
+      @media (max-width: 740px) and (max-height: 840px) {
+        .hero {
+          margin-top: clamp(12px, 12vh - 39px, 62px);
+        }
+        h1 {
+          font-size: min(11.1vw, 7.5vh);
+        }
+        .hero p {
+          max-width: 25em;
+          font-size: clamp(14px, 3.9vw, 2.1vh);
+        }
+        .pal {
+          --d: min(17vw, 11vh);
+        }
+        .pal.me {
+          top: 70%;
+          --d: min(21vw, 13vh);
+        }
+      }
+      @media (max-height: 520px),
+        (max-width: 740px) and (max-height: 710px),
+        (min-width: 501px) and (max-width: 740px) and (max-height: 840px) {
+        .plane,
+        .flock {
+          display: none;
+        }
+      }
+      @media (max-height: 660px) {
+        .hero {
+          margin-top: 1.8vh;
+        }
+        .hero p,
+        .downloads {
+          margin-top: 2vh;
+        }
+        .pal.me {
+          top: 72%;
+        }
+        .pal.priya,
+        .pal.callum {
+          top: 75%;
+        }
+        .tour {
+          padding: 16px;
+          gap: 10px;
+        }
+        .tour figure {
+          width: 16vh;
+        }
+        .tour h2 {
+          font-size: 26px;
+          margin: 8px 0;
+        }
+        .tour p {
+          font-size: 14px;
+          line-height: 1.32;
+        }
+        .tour-buttons {
+          margin-top: 12px;
+        }
+      }
+      /* In landscape, place the headline beside the links to keep the scene visible. */
+      @media (min-width: 460px) and (max-height: 520px) {
+        header {
+          padding-inline: 3%;
+        }
+        .brand {
+          font-size: clamp(18px, 5vh, 24px);
+        }
+        .circle,
+        .pill,
+        #pause,
+        .picker button {
+          height: 36px;
+        }
+        .circle,
+        #pause,
+        .picker button {
+          width: 36px;
+        }
+        .pill {
+          font-size: 14px;
+          padding-inline: 14px;
+        }
+        .hero {
+          display: grid;
+          grid-template-columns: minmax(0, 45fr) minmax(242px, 55fr);
+          align-items: center;
+          justify-items: center;
+          margin-top: 2.5vh;
+          max-width: 1040px;
+        }
+        h1 {
+          grid-row: span 2;
+          font-size: min(5.2vw, 12vh);
+        }
+        .hero p {
+          margin: 0;
+          font-size: clamp(13px, 1.8vw, 16px);
+          line-height: 1.25;
+          width: 98%;
+        }
+        .downloads .store {
+          font-size: clamp(12px, min(2.28vw, 4.2vh), 18px);
+          padding-inline: clamp(0.45em, 4vw - 13px, 0.75em);
+          gap: 0.45em;
+        }
+        .landscape {
+          height: 51%;
+        }
+        .pal {
+          --d: 13vh;
+          font-size: 11px;
+        }
+        .pal.me {
+          --d: 15vh;
+          top: min(70%, calc(100% - 86px - env(safe-area-inset-bottom)));
+        }
+        .me .bubble {
+          right: 115%;
+        }
+        .me .bubble:after {
+          left: 86%;
+        }
+        .bubble {
+          font-size: 12px;
+          max-width: 155px;
+        }
+        .picker {
+          padding: 3px;
+        }
+        #pause {
+          right: max(3%, env(safe-area-inset-right));
+        }
+        .tour {
+          flex-direction: row;
+          text-align: left;
+          gap: 20px;
+          padding: 16px 24px;
+        }
+        .tour figure {
+          width: 32vh;
+          max-width: 28%;
+          border-radius: 16px;
+        }
+        .tour-buttons {
+          justify-content: flex-start;
+        }
+        #launch .dialog-body {
+          padding-block: 14px;
+        }
+        #launch .mascot {
+          width: 16vh;
+        }
+        #launch h2 {
+          font-size: 26px;
+          margin: 8px 0;
+        }
+        #launch .store {
+          margin-top: 12px;
+        }
+      }
+
+      @media (max-height: 360px) {
+        .tour {
+          padding: 12px;
+          gap: 12px;
+        }
+        .tour figure {
+          width: 26vh;
+        }
+        .tour h2 {
+          font-size: 22px;
+        }
+        #launch .dialog-body {
+          padding-block: 10px;
+        }
+        #launch p {
+          font-size: 14px;
+          line-height: 1.3;
         }
       }
       [data-scene='garden'] .sail {
