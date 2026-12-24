@@ -1,15 +1,30 @@
 <p align="center">
-  <img src="docs/screenshots/cover.jpg" width="100%" alt="CampusPal. Walk, focus and discover new worlds with your circle.">
+  <img src="docs/screenshots/arcade.jpg" width="100%" alt="CampusPal play menu, live leaderboard and game achievements with example players.">
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Allen739/campuspal/releases/download/v1.1.0-beta.3/CampusPal-1.1.0-arm64.apk">Download Android 1.1.0</a></strong> ·
+  <strong><a href="https://github.com/Allen739/campuspal/releases/download/v1.1.0-beta.3/CampusPal-1.1.0-arm64.apk">Previous Android beta · 1.1.0</a></strong> ·
   <a href="https://campuspal-10t1.onrender.com/">Open the web app</a> ·
   <a href="#quick-start">Run locally</a> ·
   <a href="docs/deployment.md">Deploy</a>
 </p>
 
 # CampusPal
+
+A storm has scattered the island mail. Launch your Pal across the water, bank off the shore and collect three letters in one shot. Follow 12 story routes from Baobab Bay to Neon Crossing or race a friend’s best shot. The **Daily Cup** changes at midnight UTC.
+
+**Play the game on the [web](https://campuspal-10t1.onrender.com/) or build Android 1.2 from source.** Sign in with your existing account. The separate 1.1.0 Android download predates the game.
+
+| Menu | What you can do |
+| --- | --- |
+| Play | Collect postcards and nine new awards. Three starred deliveries in a row restore a heart in the cup. |
+| Ranks | Watch replays, race ghosts, and compare scores in your circle or on the opt-in world leaderboard. Tap the footprints to see walking records. |
+| Map | Explore your original islands, walk with friends and focus together. |
+| Chats and Shop | Invite your circle, send messages and outfit your character. |
+
+[Gameplay, privacy, scoring and local tests](docs/arcade.md)
+
+## Circle adventures
 
 CampusPal turns walks and study breaks into a shared adventure for a private circle of up to 32 people. Walk to class or finish a focus timer and your circle earns sparks. The first spark takes everyone from Campus Green to Baobab Bay. Two more open Koi Garden.
 
@@ -62,7 +77,7 @@ Tap a pair of glasses, headphones or the bow tie to preview it before spending a
 
 </details>
 
-## Install or update
+## Install or update the previous Android beta
 
 1. On an **ARM64 phone running Android 7 or later**, [download the signed APK](https://github.com/Allen739/campuspal/releases/download/v1.1.0-beta.3/CampusPal-1.1.0-arm64.apk).
 2. Open the APK. If you installed Beta 1 or Beta 2, choose **Update**. Keep the existing installation in place. This build uses the same package and signing key.
@@ -174,6 +189,8 @@ To check motion, run `MEASURE_MOTION=1 npm run test:ui`. The browser test sample
 Changing an installed launcher icon requires a new native build. Keep the signing key private, increase the Android version code and check that the new APK installs over the previous release. See [hosting and native builds](docs/deployment.md) and [contributing](CONTRIBUTING.md).
 
 ## Privacy and release status
+
+- Circle members can see game results and best shots. Joining World allows all signed-in players to see your display name, avatar, scores and replays. Leave World at any time from Ranks.
 
 - Circle members see shared discoveries. An active focus timer and the selected home colour belong to the account. Deletion removes personal progress. The circle keeps the aggregate sparks until its last member leaves.
 - The route stays in memory on the recording phone. The server stores completed walk summaries. Distance checks use elapsed time and speed limits. They cannot verify physical proximity or concentration.
