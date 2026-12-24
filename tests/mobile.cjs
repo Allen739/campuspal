@@ -89,6 +89,7 @@ async function account(page, join = false) {
   await fill('Username', join ? 'Callum' : 'Allen')
   await fill('Password (8+ characters)', 'testing-password')
   await click(join ? 'Join circle' : 'Create circle', page)
+  await click('Map', page)
   await see('You', page)
   return page.evaluate(() => localStorage.getItem('campuspal.session'))
 }
@@ -149,6 +150,7 @@ async function account(page, join = false) {
   await click('Keep timer running')
   now += 16000
   await p.reload()
+  await click('Map', p)
   await see('You')
   await daylight(p)
   await click('Focus')
@@ -162,6 +164,7 @@ async function account(page, join = false) {
   await see('Keep timer running')
   now += 301000
   await p.reload()
+  await click('Map', p)
   await see('You')
   await daylight(p)
   await click('Focus')
@@ -272,6 +275,7 @@ async function account(page, join = false) {
     navigator.geolocation.watchPosition = () => ++window.samplesRequested
   }, friend)
   await other.reload()
+  await click('Map', other)
   await see('You', other)
   await click('Walk', other)
   await see('No GPS access here', other)
@@ -281,6 +285,7 @@ async function account(page, join = false) {
   await click('Pause', b)
   await see('Paused', b)
   await b.reload()
+  await click('Map', b)
   await see('You', b)
   await click('Walk', b)
   await see('Paused', b)
@@ -323,6 +328,7 @@ async function account(page, join = false) {
     await call('status', group[i], { place: [7, 1, 0, 3, 6, 2, 5, 4][i], free: true })
   await call('message', friend, { kind: 'text', to: 1, body: 'Still warm. Better be quick.' })
   await p.reload()
+  await click('Map', p)
   await see('You')
 
   const hour = await p.evaluate(() => new Date().getHours())
@@ -352,6 +358,7 @@ async function account(page, join = false) {
   await click('Zoom in')
   await click('Recenter map')
   await click('Leaderboard')
+  await click('Walking ranks')
   await capture(p, 'leaderboard')
   await click('Open badges')
   await click('Switch badge layout')
@@ -401,6 +408,7 @@ async function account(page, join = false) {
   await click('Wardrobe')
   await click('Close')
   await click('Leaderboard')
+  await click('Walking ranks')
   await click('Month')
   await click('Year')
   await click('Walk history')

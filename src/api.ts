@@ -65,7 +65,7 @@ export async function post<R = ResponseData>(
     // A free service can take a minute to wake. Never repeat a write on timeout.
     timer = setTimeout(
       () => ctl.abort(),
-      ['signup', 'login', 'state'].includes(path) ? 90000 : 18000,
+      ['signup', 'login', 'state', 'arcade'].includes(path) ? 90000 : 18000,
     )
   try {
     const response = await fetch(server + '/api/' + path, {

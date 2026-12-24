@@ -186,7 +186,7 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
               size={17}
               style={{ textAlign: 'center', maxWidth: 305, lineHeight: 24, marginBottom: 13 * k }}
             >
-              Meet friends between classes. Walk or focus to unlock new worlds together.
+              Flick across islands, collect lost letters and race your friends in the Daily Cup.
             </T>
             <Button style={{ width: '100%', backgroundColor: green }} onPress={() => set('create')}>
               <T bold={2}>Create a circle</T>
@@ -281,8 +281,8 @@ export function SignIn({ start }: { start: (t: string) => Promise<void> }) {
         />
         {!auth && (
           <T size={13} color={muted}>
-            Your circle sees your name, avatar and walking totals. You decide when to share a
-            meeting spot.
+            Your circle sees your name, avatar, game scores, replays and walking totals. You decide
+            when to share a meeting spot.
           </T>
         )}
         {error && <T color="#b53625">{error}</T>}
@@ -311,8 +311,8 @@ export function Profile({ notice, token }: { notice: string; token: string }) {
     return (
       <Sheet title="Delete account?" notice={notice}>
         <T>
-          This permanently deletes your profile, walks, purchases and conversations for both people.
-          This cannot be undone.
+          This permanently deletes your profile, game scores, walks, purchases and conversations for
+          both people. This cannot be undone.
         </T>
         <Field
           placeholder="Confirm your password"

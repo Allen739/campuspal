@@ -1,3 +1,4 @@
+import { Arcade } from './src/arcade/Arcade'
 import { Invite } from './src/Invite'
 import { Trail } from './src/world/Trail'
 import { useAlerts } from './src/Alerts'
@@ -33,18 +34,20 @@ import { type Snapshot } from './src/model'
 import { SignIn, Profile, Stats, Status } from './src/Account'
 import { FreeNow, PlaceGroup } from './src/Map'
 import { Campus } from './src/Map'
-import { Leaderboard, Badges } from './src/Leaderboard'
+import { Badges } from './src/Leaderboard'
 import { Chats, Chat } from './src/Chat'
 import { Shop, Wardrobe, SendGift } from './src/Shop'
 import { useTracker, Walk } from './src/Walk'
 
-function Tabs({ tab }: { tab: number }) {
+function Tabs({ tab: selected }: { tab: number }) {
+  const order = [0, 1, 4, 2, 3],
+    tab = order.indexOf(selected)
   const reduce = useContext(Reduced)
   const { s, me, go } = useApp(),
     { w, bottom } = useSize()
   const unread = s.messages.filter((m) => m.dst === me.id && !m.seen).length
   const x = useRef(new Animated.Value(tab)).current,
-    unit = (w - 50) / 4
+    unit = (w - 50) / 5
   useEffect(() => {
     if (reduce) {
       x.setValue(tab)
@@ -84,14 +87,15 @@ function Tabs({ tab }: { tab: number }) {
           transform: [{ translateX: Animated.multiply(x, unit) }],
         }}
       />
-      {tabIcons.map((icon, i) => {
+      {order.map((id, i) => {
+        const icon = id === 4 ? 'play' : tabIcons[id]!
         const color = tab === i ? ink : '#71717a',
-          name = ['Map', 'Leaderboard', 'Chats', 'Shop'][i]!
+          name = ['Map', 'Leaderboard', 'Chats', 'Shop', 'Play'][id]!
         return (
           <Tap
             key={name}
             label={name}
-            onPress={() => go(i)}
+            onPress={() => go(id)}
             style={{ ...center, gap: 2, height: 56, width: unit }}
           >
             <Animated.View
@@ -117,9 +121,9 @@ function Tabs({ tab }: { tab: number }) {
               <Emblem name={icon} size={25} />
             </Animated.View>
             <T bold={1} size={w < 365 ? 10 : 12} color={color}>
-              {name}
+              {id === 1 ? 'Ranks' : name}
             </T>
-            {i === 2 && !!unread && (
+            {id === 2 && !!unread && (
               <View
                 style={{
                   ...center,
@@ -148,9 +152,10 @@ function Tabs({ tab }: { tab: number }) {
 function Home({ token, exit }: { token: string; exit: () => void }) {
   const [data, set] = useState<Snapshot>(),
     [offline, flag] = useState(false),
-    [tab, select] = useState(0),
+    [tab, select] = useState(4),
     [layer, open] = useState<Layer | null>(null),
     [notice, message] = useState('')
+  const [resetPage, reset] = useState(0)
   const revision = useRef(''),
     number = useRef(0),
     latest = useRef(0),
@@ -162,6 +167,7 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
   }
   function go(i: number) {
     if (i !== tab) feedback()
+    else if (i === 4 || i === 1) reset((n) => n + 1)
     open(null)
     select(i)
   }
@@ -214,8 +220,8 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
   }, [token])
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!tab) return false
-      go(0)
+      if (tab === 4) return false
+      go(4)
       return true
     })
     return () => sub.remove()
@@ -261,17 +267,26 @@ function Home({ token, exit }: { token: string; exit: () => void }) {
         },
       }}
     >
-      <Screen token={token} tab={tab} layer={layer} notice={notice} offline={offline} />
+      <Screen
+        resetPage={resetPage}
+        token={token}
+        tab={tab}
+        layer={layer}
+        notice={notice}
+        offline={offline}
+      />
     </Context.Provider>
   )
 }
 function Screen({
+  resetPage,
   token,
   tab,
   layer,
   notice,
   offline,
 }: {
+  resetPage: number
   token: string
   tab: number
   layer: Layer | null
@@ -281,15 +296,23 @@ function Screen({
   const { s } = useApp(),
     tracker = useTracker(s),
     friend = s.people.find((p) => p.id === layer?.id)
-  const Page = [Campus, Leaderboard, Chats, Shop][tab]!
+  const Page = [Campus, Campus, Chats, Shop][tab]!
+  const [immersive, hide] = useState(false)
+  const gaming = tab === 4 || tab === 1
   return (
     <>
       <Paused.Provider value={!!layer}>
         <Enter key={tab} flex travel={15}>
-          {tab === 0 ? <Campus meters={tracker.trip.meters} /> : <Page />}
+          {gaming ? (
+            <Arcade key={resetPage} token={token} ranking={tab === 1} hide={hide} />
+          ) : tab === 0 ? (
+            <Campus meters={tracker.trip.meters} />
+          ) : (
+            <Page />
+          )}
         </Enter>
       </Paused.Provider>
-      <Tabs tab={tab} />
+      {(!gaming || !immersive) && <Tabs tab={tab} />}
       {(notice || offline) && !layer && (
         <View
           pointerEvents="none"
@@ -332,7 +355,13 @@ function Screen({
 }
 export default function App() {
   const reduced = useMotionPreference()
-  const [ready, error] = useFonts({ Body, Medium, Strong, Round })
+  const [ready, error] = useFonts({
+    Body,
+    Medium,
+    Strong,
+    Round,
+    heavy: require('@expo-google-fonts/nunito/900Black/Nunito_900Black.ttf'),
+  })
   const [token, set] = useState<string | null>(null)
   const [needsHost, configure] = useState(false)
   function boot() {

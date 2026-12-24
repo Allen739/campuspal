@@ -10,6 +10,17 @@ const red = '#ff7159',
   white = '#fffef5',
   ink = '#202122'
 const drawings = {
+  play: (
+    <>
+      <Path
+        d="M10 6Q4 6 3 15L1.8 23Q2 30 8 26L12 22H20L24 26Q30 30 30 23L29 15Q28 6 22 6Z"
+        fill={purple}
+      />
+      <Path d="M7 14h7M10.5 10.5v7" />
+      <Circle cx="21" cy="16" r="2" fill={gold} />
+      <Circle cx="25" cy="12" r="2" fill={red} />
+    </>
+  ),
   wardrobe: (
     <>
       <Path d="M12 7A4 4 0 1 1 18 10L16 12V15" strokeWidth={3} />
