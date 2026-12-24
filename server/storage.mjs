@@ -2,7 +2,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { readFileSync } from 'node:fs'
 
-const worlds = readFileSync(new URL('./worlds.sql', import.meta.url), 'utf8')
+const worlds = ['worlds', 'arcade']
+  .map((file) => readFileSync(new URL('./' + file + '.sql', import.meta.url), 'utf8'))
+  .join('\n')
 export function sqlite(file) {
   const db = new DatabaseSync(file)
   db.exec(`PRAGMA journal_mode=WAL;

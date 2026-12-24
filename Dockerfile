@@ -11,6 +11,7 @@ COPY --from=build /app/dist ./dist
 COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY server/ ./server/
+COPY src/arcade/game.ts ./src/arcade/
 COPY src/model.ts src/journey.ts ./src/
 RUN mkdir /app/data && chown node:node /app/data
 USER node

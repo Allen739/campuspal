@@ -1,3 +1,4 @@
+import { arcade } from './arcade.mjs'
 import { enqueue, forget, register, startSender } from './push.mjs'
 import {
   deliveryRoute,
@@ -277,7 +278,9 @@ export function createApp(
         handle(path, p, token, ip, (code) => {
           changed = code
         }),
-      path !== 'state' && path !== 'photo',
+      path !== 'state' &&
+        path !== 'photo' &&
+        !(path === 'arcade' && ['progress', 'board', 'replay'].includes(p.op)),
     )
     // Wake listeners only after the database has committed their next snapshot.
     if (changed) {
@@ -359,6 +362,10 @@ export function createApp(
       )
     }
     switch (path) {
+      case 'arcade': {
+        limit('arcade' + id, 80)
+        return arcade(db, u, p, t, check, markChanged)
+      }
       case 'device': {
         limit('device' + id, 15)
         check(typeof p.chats === 'boolean' && typeof p.plans === 'boolean')
@@ -403,6 +410,8 @@ export function createApp(
         await run('DELETE FROM postcards WHERE uid=?', id)
         await run('DELETE FROM trails WHERE uid=?', id)
         await run('DELETE FROM explorers WHERE uid=?', id)
+        await run('DELETE FROM game_cups WHERE uid=?', id)
+        await run('DELETE FROM game_players WHERE uid=?', id)
         await run('DELETE FROM users WHERE id=?', id)
         await run(
           'DELETE FROM voyages WHERE code=? AND NOT EXISTS (SELECT 1 FROM users WHERE code=?)',
@@ -866,6 +875,7 @@ export function createApp(
       let bytes = 0
       for await (const buf of req) {
         bytes += buf.length
+        if (path === '/api/arcade') check(bytes <= 2048, 'Game request too large.', 413)
         check(bytes <= 1500000, 'Photo too large.', 413)
         chunks.push(buf)
       }
