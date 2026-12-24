@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Allen739/campuspal/releases/download/v1.1.0-beta.3/CampusPal-1.1.0-arm64.apk">Previous Android beta · 1.1.0</a></strong> ·
+  <strong><a href="https://github.com/Allen739/campuspal/releases/download/v1.2.0/CampusPal-1.2.0-arm64.apk">Download Android 1.2.0</a></strong> ·
   <a href="https://campuspal-10t1.onrender.com/">Open the web app</a> ·
   <a href="#quick-start">Run locally</a> ·
   <a href="docs/deployment.md">Deploy</a>
@@ -13,7 +13,7 @@
 
 A storm has scattered the island mail. Launch your Pal across the water, bank off the shore and collect three letters in one shot. Follow 12 story routes from Baobab Bay to Neon Crossing or race a friend’s best shot. The **Daily Cup** changes at midnight UTC.
 
-**Play the game on the [web](https://campuspal-10t1.onrender.com/) or build Android 1.2 from source.** Sign in with your existing account. The separate 1.1.0 Android download predates the game.
+**Play the game on the [web](https://campuspal-10t1.onrender.com/) or [install the Android game](https://allen739.github.io/campuspal/).** Sign in with your existing account.
 
 | Menu | What you can do |
 | --- | --- |
@@ -30,7 +30,7 @@ CampusPal turns walks and study breaks into a shared adventure for a private cir
 
 Everyone unlocks the same islands, even when friends are on different schedules. Each person chooses where to explore, how to decorate their cottage and when to meet up.
 
-> **Android 1.1.0 · Beta 3** · Open **Explore on foot** to start a trail. You can install this release over Beta 2. Push notifications and over-the-air updates are off in this APK. [Release notes](https://github.com/Allen739/campuspal/releases/tag/v1.1.0-beta.3)
+> **Android 1.2.0** · Use **Play** for the game or **Map → Explore on foot** to start a trail. Push notifications and over-the-air updates are off in this APK. [Release notes](https://github.com/Allen739/campuspal/releases/tag/v1.1.0-beta.3)
 
 ## Explore on foot
 
@@ -77,10 +77,10 @@ Tap a pair of glasses, headphones or the bow tie to preview it before spending a
 
 </details>
 
-## Install or update the previous Android beta
+## Install or update CampusPal
 
-1. On an **ARM64 phone running Android 7 or later**, [download the signed APK](https://github.com/Allen739/campuspal/releases/download/v1.1.0-beta.3/CampusPal-1.1.0-arm64.apk).
-2. Open the APK. If you installed Beta 1 or Beta 2, choose **Update**. Keep the existing installation in place. This build uses the same package and signing key.
+1. On an **ARM64 phone running Android 7 or later**, [download the signed APK](https://github.com/Allen739/campuspal/releases/download/v1.2.0/CampusPal-1.2.0-arm64.apk).
+2. Open the APK. If you already have CampusPal, choose **Update**. Keep the existing installation in place. This build uses the same package and signing key.
 3. Choose **Create a circle** or **Join with a code**. Returning users can sign in to their existing accounts. Keep your circle code private.
 
 The release APK connects to [the hosted CampusPal service](https://campuspal-10t1.onrender.com/) automatically. The first connection may take a minute after the service has been idle. If a custom build asks for a server address, confirm it with your organizer before signing in.
@@ -168,7 +168,7 @@ For a phone, stop the web development server and run `npm run dev`. Scan the QR 
 
 | Part | Purpose |
 | --- | --- |
-| [Standalone teaser](index.html) | Open the file directly for an offline tour. It has no signup form and stores no waitlist entries. |
+| [Standalone teaser](index.html) | Open the file directly for the three-screen tour. It has no signup form and stores no waitlist entries. |
 | [React Native app](App.tsx) | Expo builds the Android, iOS and web clients. The [hosted web app](https://campuspal-10t1.onrender.com/) runs the exported web client. |
 | [API](server/index.mjs) | The Node.js server serves the web export, checks circle membership and records activity. [Storage](server/storage.mjs) uses SQLite locally or PostgreSQL when configured. |
 | [Worlds](src/journey.ts) | Shared rules calculate destinations. [The atlas](src/Atlas.tsx) previews each destination. [The map](src/Map.tsx) displays people and places. [The trail](src/world/Trail.tsx) handles travel and the passport. |
