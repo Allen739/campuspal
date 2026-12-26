@@ -17,6 +17,10 @@ mkdirSync('www', { recursive: true })
 for (const f of [
   'index.html',
   'game.js',
+  'echo.js',
+  'echo.css',
+  'sabotage.html',
+  'THREE.txt',
   'pal.svg',
   'look.css',
   'title.woff2',
@@ -30,7 +34,8 @@ if (!existsSync('android')) run('add', 'android')
 run('sync', 'android')
 const dir = 'android/app/src/main/res/'
 const patch = (file, rx, repl) => writeFileSync(file, readFileSync(file, 'utf8').replace(rx, repl))
-patch('android/app/build.gradle', /versionName "[^"]+"/, 'versionName "2.0.0-preview.1"')
+patch('android/app/build.gradle', /versionCode [0-9]+/, 'versionCode 2')
+patch('android/app/build.gradle', /versionName "[^"]+"/, 'versionName "2.0.0-preview.2"')
 patch(dir + 'values/ic_launcher_background.xml', /#[A-Fa-f0-9]{6}/, '#76EFFE')
 const src = readFileSync('../play/pal.svg', 'utf8')
 const art = src.replace(/<rect [^>]+\/>/, '')

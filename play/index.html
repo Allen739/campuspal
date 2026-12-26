@@ -6,29 +6,28 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
     />
-    <title>CampusPal · Sabotage</title>
-    <meta name="theme-color" content="#41b9f9" />
+    <title>CampusPal · Echo Run</title>
     <meta
       name="description"
-      content="A 20-second island race. Dodge traps, add one of your own, then dare a friend to beat your run."
+      content="Run the pier three times. Your last route becomes a trap. Steal back a gem and dare a friend to beat your line."
     />
+    <meta name="theme-color" content="#26bffe" />
     <link rel="icon" href="pal.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="look.css" />
     <link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="echo.css" />
+    <script>
+      if (location.hash.startsWith('#s=')) location.replace('./sabotage.html' + location.hash)
+    </script>
   </head>
   <body>
-    <canvas id="world" aria-hidden="true"></canvas>
-    <main id="menu">
-      <div class="strip" style="top: 44%">
-        <img src="pal.svg" width="72" alt="" />
+    <canvas aria-hidden="true"></canvas>
+    <main>
+      <section>
         <h2>CampusPal</h2>
-      </div>
+        Opening the pier…
+        <p><a href="./sabotage.html">Play Sabotage in 2D</a></p>
+      </section>
     </main>
-    <div id="shade" hidden>
-      <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section>
-    </div>
-    <div id="toast" role="status"></div>
-    <noscript>Enable JavaScript to run CampusPal.</noscript>
-    <script type="module" src="game.js"></script>
+    <script type="module" src="echo.js"></script>
   </body>
 </html>

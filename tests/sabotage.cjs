@@ -15,7 +15,7 @@ const origin = 'https://allen739.github.io/campuspal/play/'
     args: ['--enable-unsafe-swiftshader'],
   })
   const failures = []
-  async function page(url = origin, phaser = false) {
+  async function page(url = origin + 'sabotage.html', phaser = false) {
     const p = await b.newPage({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
@@ -107,7 +107,7 @@ const origin = 'https://allen739.github.io/campuspal/play/'
     await click(a, 'share')
     const link = await a.inputValue('#sharelink')
     assert.deepEqual(decode(link.split('#s=')[1]).c, first)
-    const guest = await page(link)
+    const guest = await page(link.replace('/play/#', '/play/sabotage.html#'))
     assert.match(await guest.innerText('#panel'), /Totem by Mika/)
     await click(guest, 'watch')
     await run(guest, first, false)
@@ -141,7 +141,7 @@ const origin = 'https://allen739.github.io/campuspal/play/'
     console.log('Two-player challenge, fail, retry, proof, replay, remix and Daily Cup passed.')
     await a.close()
     await guest.close()
-    const real = await page(origin, true)
+    const real = await page(origin + 'sabotage.html', true)
     await real.click('[data-a=go]')
     await real.touchscreen.tap(220, 367)
     await real.touchscreen.tap(220, 367)

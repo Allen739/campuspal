@@ -154,11 +154,9 @@ function home() {
   opponent = null
   activeC = null
   menu.innerHTML =
-    '<div class="bar"><button id="profile" class="pill" data-a="settings"><span class="avatar">' +
-    face(state.skin) +
-    '</span><b>' +
-    state.name +
-    '</b></button>' +
+    '<div class="bar"><button id="profile" class="pill" data-a="echo">' +
+    icon('back') +
+    ' Echo Run</button>' +
     row(coins(), round('settings', 'gear', 'Settings')) +
     '</div>' +
     '<div class="logo" aria-label="CampusPal Sabotage"><span class="name">Campus<i>Pal</i></span><span class="ribbon">' +
@@ -813,6 +811,8 @@ function action(cmd) {
       return home()
     case 'go':
       return startRun(course(nextStage()), 'story', state.best[nextStage()] || null)
+    case 'echo':
+      return location.assign('./index.html')
     case 'settings':
       return settings()
     case 'help':
@@ -1025,6 +1025,11 @@ document.addEventListener('visibilitychange', () => {
   else if (dialog === 'board') board()
 })
 function followLink() {
+  if (location.hash === '#shop') {
+    home()
+    shop()
+    return
+  }
   if (location.hash.startsWith('#s=')) {
     home()
     invite(location.hash)

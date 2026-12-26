@@ -1,10 +1,18 @@
 # CampusPal
 
-[**Play Sabotage**](https://allen739.github.io/campuspal/play/) · [Game development and Android builds](docs/sabotage.md)
+[**Play Echo Run**](https://allen739.github.io/campuspal/play/) · [Play Sabotage](https://allen739.github.io/campuspal/play/sabotage.html) · [Local development and Android builds](docs/sabotage.md)
 
-Mango has 20 seconds to cross the island. Dodge your friends’ traps, place one of your own and prove the course is still possible. Share a link to race the next player. No account needed.
+**You set the traps by running.** Take Mango across a tropical pier three times. Every lane you pick at a gate closes there on the next lap. Leave gold for the 4× finish, collect three colors in a row or spend your one steal to cross an echo. Send the route to a friend and see what they do with the last two laps.
 
-The Sabotage preview includes 12 courses, six traps, slow-motion crash replays, nine awards and a Daily Cup. The original game and its account data remain available below.
+<p align="center">
+  <img src="docs/screenshots/echo-home.png" width="31%" alt="Mango on the pier in the CampusPal menu">
+  <img src="docs/screenshots/echo-pier.png" width="31%" alt="Three lanes of gems on the first lap">
+  <img src="docs/screenshots/echo-duel.png" width="31%" alt="A friend's route blocks the left lane on lap two">
+</p>
+
+Echo Run is a 3D preview that uses WebGL 2. Scores stay on your device. A challenge link includes your route and nickname so a friend can race without an account. The two preview modes share coins and outfits on the same installation.
+
+**Sabotage** is a 2D island race with 12 courses, six traps, slow-motion crash replays, nine awards and an online Daily Cup. Clear your own trap before you send it to a friend.
 
 ## Island deliveries · Android 1.2.0
 

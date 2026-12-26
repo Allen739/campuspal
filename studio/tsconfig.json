@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["engine.ts"]
+  "include": ["engine.ts", "echo.ts"]
 }
