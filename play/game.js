@@ -1195,7 +1195,7 @@ function home() {
   review = null;
   opponent = null;
   activeC = null;
-  menu.innerHTML = '<div class="bar"><button id="profile" class="pill" data-a="settings"><span class="avatar">' + face(state.skin) + "</span><b>" + state.name + "</b></button>" + row(coins(), round("settings", "gear", "Settings")) + '</div><div class="logo" aria-label="CampusPal Sabotage"><span class="name">Campus<i>Pal</i></span><span class="ribbon">' + icon("star") + "SABOTAGE" + icon("star") + '</span></div><div class="home">' + btn("go", "Play", "gold", "play") + btn("sabotage", "Sabotage", "violet", "trap") + '</div><div class="dock">' + dock("map", "map", "Islands") + dock("daily", "calendar", "Daily Cup", state.day === dayId() ? "" : "new") + dock("shop", "shirt", "Outfits") + dock("awards", "medal", "Awards") + dock("board", "cup", "Ranks") + "</div>";
+  menu.innerHTML = '<div class="bar"><button id="profile" class="pill" data-a="echo">' + icon("back") + " Echo Run</button>" + row(coins(), round("settings", "gear", "Settings")) + '</div><div class="logo" aria-label="CampusPal Sabotage"><span class="name">Campus<i>Pal</i></span><span class="ribbon">' + icon("star") + "SABOTAGE" + icon("star") + '</span></div><div class="home">' + btn("go", "Play", "gold", "play") + btn("sabotage", "Sabotage", "violet", "trap") + '</div><div class="dock">' + dock("map", "map", "Islands") + dock("daily", "calendar", "Daily Cup", state.day === dayId() ? "" : "new") + dock("shop", "shirt", "Outfits") + dock("awards", "medal", "Awards") + dock("board", "cup", "Ranks") + "</div>";
   faces();
   if (!persistent) toast("Storage unavailable. Progress lasts this session.");
 }
@@ -1627,6 +1627,8 @@ function action(cmd) {
       return home();
     case "go":
       return startRun(course(nextStage()), "story", state.best[nextStage()] || null);
+    case "echo":
+      return location.assign("./index.html");
     case "settings":
       return settings();
     case "help":
@@ -1834,6 +1836,11 @@ document.addEventListener("visibilitychange", () => {
   else if (dialog === "board") board();
 });
 function followLink() {
+  if (location.hash === "#shop") {
+    home();
+    shop();
+    return;
+  }
   if (location.hash.startsWith("#s=")) {
     home();
     invite(location.hash);
