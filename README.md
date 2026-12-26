@@ -1,3 +1,13 @@
+# CampusPal
+
+[**Play Sabotage**](https://allen739.github.io/campuspal/play/) · [Game development and Android builds](docs/sabotage.md)
+
+Mango has 20 seconds to cross the island. Dodge your friends’ traps, place one of your own and prove the course is still possible. Share a link to race the next player. No account needed.
+
+The Sabotage preview includes 12 courses, six traps, slow-motion crash replays, nine awards and a Daily Cup. The original game and its account data remain available below.
+
+## Island deliveries · Android 1.2.0
+
 <p align="center">
   <img src="docs/screenshots/arcade.jpg" width="100%" alt="CampusPal play menu, live leaderboard and game achievements with example players.">
 </p>
@@ -8,8 +18,6 @@
   <a href="#quick-start">Run locally</a> ·
   <a href="docs/deployment.md">Deploy</a>
 </p>
-
-# CampusPal
 
 A storm has scattered the island mail. Launch your Pal across the water, bank off the shore and collect three letters in one shot. Follow 12 story routes from Baobab Bay to Neon Crossing or race a friend’s best shot. The **Daily Cup** changes at midnight UTC.
 
@@ -30,7 +38,7 @@ CampusPal turns walks and study breaks into a shared adventure for a private cir
 
 Everyone unlocks the same islands, even when friends are on different schedules. Each person chooses where to explore, how to decorate their cottage and when to meet up.
 
-> **Android 1.2.0** · Use **Play** for the game or **Map → Explore on foot** to start a trail. Push notifications and over-the-air updates are off in this APK. [Release notes](https://github.com/Allen739/campuspal/releases/tag/v1.1.0-beta.3)
+> **Android 1.2.0** · Use **Play** for the game or **Map → Explore on foot** to start a trail. Push notifications and over-the-air updates are off in this APK. [Release notes](https://github.com/Allen739/campuspal/releases/tag/v1.2.0)
 
 ## Explore on foot
 

@@ -1,0 +1,50 @@
+# CampusPal · Sabotage
+
+[Play the preview](https://allen739.github.io/campuspal/play/) · [Original game](https://campuspal-10t1.onrender.com/)
+
+## A round with friends
+
+Open **Play** to run the first of 12 courses. Tap once to start, then tap anywhere to jump. On a keyboard use Space or ↑. Tap again on the way up to clear puffers and stacked totems. Run underneath drones. Press P to pause. After a crash, replay the last seconds at half speed or jump straight back in.
+
+In **Sabotage**, choose a free spot on the strip or swipe between positions, pick one of six traps and press **Beat your trap**. After clearing all 20 seconds, share the link. On their device a friend can watch the run, race its ghost and add the next trap. Each link is a snapshot. Two friends can branch off the same link. A full course can still be raced and shared. Choose **Add a trap** after a story run to start a chain on that route.
+
+Stars are worth 50 points and smaller pickups are worth 10. A streak adds up to 20 points per pickup. Finishing adds 500 points, five coins and a coin for each pickup. Your longest combo awards ten extra coins per complete group of ten. Outfits are cosmetic. Coins, records, play counters and settings are local to a browser profile or app installation. Clearing storage clears that progress.
+
+## Local development
+
+Use Node 24 and npm from the repository root.
+
+```sh
+npm ci
+npm ci --prefix studio
+npm run build --prefix studio
+npm test
+npx playwright install chromium
+node tests/sabotage.cjs
+```
+
+If Chromium is already installed, pass its executable path in `CHROMIUM_PATH`. Start `npm run server` in one terminal and `python3 -m http.server 8082 --bind 127.0.0.1 --directory play` in another. Open [localhost](http://127.0.0.1:8082/). The local HTTP game uses port 8787 for rankings. Shared links always point to the public game. Paste a link into **Sabotage** for local testing.
+
+- Edit `studio/engine.ts` for Phaser rendering, camera effects and WebGL shading. `play/art.mjs` draws the articulated character and scenery. `play/app.mjs` owns the menu, input, run state, local saves and link flow. `play/ui.mjs` contains icons and procedural sound effects. The static game loads pinned Phaser with an integrity check and falls back to Canvas when unavailable.
+- Rebuild `play/game.js` after editing these modules. Publish the HTML, CSS, generated JS, SVG, two fonts and their license from `play/` together. The current site uses GitHub Pages. A move to Cloudflare Pages requires updating the challenge URL and preserving existing links.
+- The replay format in `play/rules.mjs` uses integer simulation ticks at 60 Hz. Preserve the v1 rules for existing links when introducing incompatible mechanics. No general rigid body simulation is needed for these interactions.
+
+## Android preview
+
+Install JDK 21 and the Android SDK with Platform 35 and the Android build tools. Set `JAVA_HOME` and `ANDROID_HOME`. After the install steps above, run the following on macOS or Linux.
+
+```sh
+npm run mobile --prefix studio
+cd studio/android
+./gradlew :app:assembleDebug
+```
+
+Use `gradlew.bat` on Windows. The output is `app/build/outputs/apk/debug/app-debug.apk`. For a release, build `:app:assembleRelease` and sign the unsigned APK with Android's apksigner outside the repository. The preview has its own application ID, `com.allen739.campuspal.sabotage`, so it can coexist with the original app. Android bundles Phaser and the game assets for offline play. The board needs a network connection.
+
+## Trust and privacy
+
+A link carries the level, chosen nicknames, traps and jump ticks in its URL fragment. Anyone with the link can see these and forward them. The client validates the whole replay before opening a challenge. Nicknames are unverified. Links prove a route has a solution, not who created it.
+
+Daily Cup uses the UTC date. Only opening rankings or explicitly posting or removing a result contacts the board. `POST /api/sabotage` receives a random device key and returns a rotating alias. Posting shares a replay and its recomputed score. The server stores a day-specific hash, ticks and best score. It displays the top 30 and the caller's own result. Players can remove today's entry. Older rows are pruned when new results arrive. No email, existing account or contacts are needed. Validation rejects impossible runs but cannot distinguish scripted play from human taps. Local play counters are never uploaded.
+
+The existing free Render service can sleep. Board reads and posts are optional. Story and challenge runs continue during a cold start or outage. No paid runner, analytics provider or keep-awake job is required.

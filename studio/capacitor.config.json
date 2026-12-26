@@ -1,0 +1,7 @@
+{
+  "appId": "com.allen739.campuspal.sabotage",
+  "appName": "CampusPal",
+  "webDir": "www",
+  "backgroundColor": "#56cdfd",
+  "android": { "allowMixedContent": false }
+}

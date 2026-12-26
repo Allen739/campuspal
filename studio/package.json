@@ -1,0 +1,20 @@
+{
+  "name": "campuspal-sabotage",
+  "version": "2.0.0",
+  "scripts": {
+    "build": "tsc && esbuild engine.ts --bundle --format=esm --target=es2020 --outfile=../play/game.js",
+    "mobile": "npm run build && node mobile.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/share": "^7.0.4",
+    "esbuild": "^0.28.2",
+    "phaser": "^3.90.0",
+    "sharp": "^0.34.5",
+    "typescript": "^7.1.2"
+  },
+  "private": true
+}
