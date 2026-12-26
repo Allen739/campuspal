@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS sabotage_cup (
+ day INTEGER NOT NULL, player TEXT NOT NULL, score INTEGER NOT NULL, taps TEXT NOT NULL,
+ PRIMARY KEY(day,player)
+);

@@ -1,3 +1,4 @@
+import { cup } from './sabotage.mjs'
 import { arcade } from './arcade.mjs'
 import { enqueue, forget, register, startSender } from './push.mjs'
 import {
@@ -833,6 +834,15 @@ export function createApp(
         res.end(JSON.stringify({ ok: true, service: 'campuspal', version: 1 }))
         return
       }
+      if (path === '/api/sabotage') {
+        // Public, isolated daily board. Never send cookies or account credentials.
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        if (req.method === 'OPTIONS') {
+          res.setHeader('Access-Control-Allow-Methods', 'POST')
+          res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+          return res.writeHead(204).end()
+        }
+      }
       // Only local Metro development needs cross-origin API requests.
       if (
         localWeb &&
@@ -875,12 +885,19 @@ export function createApp(
       let bytes = 0
       for await (const buf of req) {
         bytes += buf.length
-        if (path === '/api/arcade') check(bytes <= 2048, 'Game request too large.', 413)
+        if (path === '/api/arcade' || path === '/api/sabotage')
+          check(bytes <= 2048, 'Game request too large.', 413)
         check(bytes <= 1500000, 'Photo too large.', 413)
         chunks.push(buf)
       }
       const p = JSON.parse(Buffer.concat(chunks).toString())
       check(p && typeof p === 'object')
+      if (path === '/api/sabotage') {
+        limit('cup:' + req.socket.remoteAddress, 300)
+        const result = await db.transaction(() => cup(db, now(), p, check))
+        res.setHeader('Content-Type', 'application/json')
+        return res.end(JSON.stringify(result))
+      }
       if (path === '/api/changes') {
         const bearer = req.headers.authorization?.replace(/^Bearer /, '') || ''
         await changes(bearer, p.revision, res)

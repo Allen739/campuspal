@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { readFileSync } from 'node:fs'
 
-const worlds = ['worlds', 'arcade']
+const worlds = ['worlds', 'arcade', 'sabotage']
   .map((file) => readFileSync(new URL('./' + file + '.sql', import.meta.url), 'utf8'))
   .join('\n')
 export function sqlite(file) {
