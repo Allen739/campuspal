@@ -2,32 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
-    />
-    <title>CampusPal · Echo Run</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>CampusPal</title>
     <meta
       name="description"
-      content="Run the pier three times. Your last route becomes a trap. Steal back a gem and dare a friend to beat your line."
+      content="Swing across the harbor with Kito. Break drones and send a friend your run to beat."
     />
-    <meta name="theme-color" content="#26bffe" />
-    <link rel="icon" href="pal.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#160933" />
+    <link rel="icon" href="kito.webp" />
+    <link rel="stylesheet" href="sky.css" />
     <link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="echo.css" />
+    <link rel="preload" href="harbor.webp" as="image" />
+    <link rel="preload" href="kito.webp" as="image" />
     <script>
-      if (location.hash.startsWith('#s=')) location.replace('./sabotage.html' + location.hash)
+      if (location.hash.startsWith('#echo=')) location.replace('echo.html' + location.hash)
+      if (location.hash.startsWith('#s=')) location.replace('sabotage.html' + location.hash)
     </script>
   </head>
   <body>
     <canvas aria-hidden="true"></canvas>
     <main>
-      <section>
-        <h2>CampusPal</h2>
-        Opening the pier…
-        <p><a href="./sabotage.html">Play Sabotage in 2D</a></p>
-      </section>
+      <h1>CampusPal</h1>
+      <noscript>Enable JavaScript to play.</noscript>
     </main>
-    <script type="module" src="echo.js"></script>
+    <script type="module" src="sky.js"></script>
   </body>
 </html>

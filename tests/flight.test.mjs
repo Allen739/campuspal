@@ -1,0 +1,51 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { start, tick, course, ready, points, encode, decode, END } from '../play/flight.mjs'
+test('the same moves reproduce collisions, score and finish tick over 100 courses', () => {
+  for (let id = 1; id <= 100; id++) {
+    const s = start(course(id))
+    while (!s.ended) tick(s, s.hook >= 0 ? !ready(s) : s.y > 330 && s.vy >= 0)
+    const replay = decode(encode(s, 'Juma 4'))
+    assert.equal(replay.score, points(s))
+    assert.equal(replay.ticks, s.t)
+    assert.deepEqual([...replay.moves], s.moves)
+    assert.equal(replay.name, 'Juma 4')
+    assert.ok(s.perfect >= 5)
+    assert.ok(s.shards > 0)
+  }
+})
+test('holding forever earns no perfect launches and no-input runs end early', () => {
+  for (const held of [true, false]) {
+    const s = start(course(45))
+    while (!s.ended) tick(s, held)
+    assert.equal(s.perfect, 0)
+    if (!held) assert.ok(s.t < END)
+    const at = points(s)
+    tick(s, true)
+    assert.equal(points(s), at)
+  }
+})
+test('a golden release launches, while cutting early gives no attack', () => {
+  const s = start(course(8))
+  tick(s, true)
+  tick(s, false)
+  assert.equal(s.dash, 0)
+  while (!ready(s) && !s.ended) tick(s, true)
+  tick(s, false)
+  assert.equal(s.perfect, 1)
+  assert.ok(s.dash > 0)
+})
+test('links reject invalid seeds, names, incomplete runs and input after elimination', () => {
+  const s = start(course(8))
+  assert.throws(() => encode(s, 'Kito'))
+  while (!s.ended) tick(s, false)
+  const c = encode(s, 'Kito')
+  for (const bad of [
+    c.slice(0, -1),
+    c.replace('Kito', '%3Cscript%3E'),
+    c.replace('.8.', '.0.'),
+    c.slice(0, -1) + 'B',
+    '%',
+  ])
+    assert.throws(() => decode(bad))
+})

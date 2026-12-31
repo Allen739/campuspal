@@ -90,7 +90,7 @@ function home() {
  <div class="logo"><h1>Campus<i>Pal</i></h1><strong>✦ &nbsp; ECHO RUN &nbsp; ✦</strong></div>
  <footer>
  ${btn('start', 'PLAY', 'play', 'start')}
- <nav>${btn('daily', 'Daily', 'calendar')}${btn('classic', 'Sabotage', 'trap')}${btn('shop', 'Closet', 'shirt')}</nav>
+ <nav>${btn('daily', 'Daily', 'calendar')}${btn('harbor', 'CampusPal', 'play')}${btn('shop', 'Closet', 'shirt')}</nav>
  </footer>`
 }
 function start(isDaily = false, again = false) {
@@ -323,6 +323,8 @@ main.addEventListener('click', (e) => {
   audio()
   fx('button')
   switch (action) {
+    case 'harbor':
+      return location.assign('index.html')
     case 'classic':
       return location.assign('sabotage.html')
     case 'shop':

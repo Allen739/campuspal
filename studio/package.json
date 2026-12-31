@@ -2,7 +2,7 @@
   "name": "campuspal-sabotage",
   "version": "2.0.0",
   "scripts": {
-    "build": "tsc && esbuild engine.ts --bundle --format=esm --target=es2020 --outfile=../play/game.js && esbuild echo.ts --bundle --format=esm --target=es2020 --minify --outfile=../play/echo.js",
+    "build": "tsc && esbuild engine.ts --bundle --format=esm --target=es2020 --outfile=../play/game.js && esbuild echo.ts --bundle --format=esm --target=es2020 --minify --outfile=../play/echo.js && esbuild sky.ts --bundle --format=esm --target=es2020 --minify --outfile=../play/sky.js",
     "mobile": "npm run build && node mobile.mjs"
   },
   "type": "module",

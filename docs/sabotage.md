@@ -1,6 +1,17 @@
-# CampusPal · Echo Run and Sabotage
+# CampusPal · Local development and Android builds
 
 [Play the preview](https://allen739.github.io/campuspal/play/) · [Original game](https://campuspal-10t1.onrender.com/)
+
+## Harbor chase
+
+Start a normal run with Play or choose the daily seed. Hold anywhere to hook the next beacon and release on gold to launch. A white ring marks the center of the timing window. On a keyboard, hold Space and press Escape to pause. Settings offers a tap-to-toggle control and reduced effects. Arcade has a training mode with unlimited hearts and a slower clock. Training never grants unlocks or sends a challenge.
+
+Each launch scores 50 times your chain up to a 5× multiplier. Centered releases earn 75 more. Shards pay 20 and drone hits during a dash pay 240. Breaking all four shield segments after second 24 pays 1,500. The score also includes distance and 150 per heart left at the finish. Only gameplay determines the score.
+
+- Edit `play/flight.mjs` for the fixed 60 Hz simulation, generation and replay codec. The `#fly=` fragment carries a format version, seed, nickname and bitset of input transitions. It contains no trusted score. A receiver simulates the tape again. Existing links depend on the version 1 rules. Version incompatible changes separately.
+- Edit `play/paint.mjs` for Canvas 2D rendering, articulated poses, cached rooftop layers, scarf curves, effects and guard animation. `play/harbor.webp` and `play/kito.webp` are original AI-generated background and menu artwork. During play the character is drawn in code.
+- Edit `studio/sky.ts` for menus, local progress, input and challenge sharing, and `play/sky.css` for responsive layouts. Rebuild `play/sky.js` before serving. Links open on GitHub Pages. Use your local base URL plus the same fragment for development.
+- The chase runs without a server. Scores, medal progress and settings stay in local storage. Anyone with a shared link can replay it and see its nickname. No purchases, ads or remote analytics are enabled.
 
 ## Echo Run
 
@@ -28,15 +39,16 @@ npm ci --prefix studio
 npm run build --prefix studio
 npm test
 npx playwright install chromium
+node tests/sky.cjs
 node tests/echo.cjs
 node tests/sabotage.cjs
 ```
 
 If Chromium is already installed, pass its executable path in `CHROMIUM_PATH`. Start `npm run server` in one terminal and `python3 -m http.server 8082 --bind 127.0.0.1 --directory play` in another. Open [localhost](http://127.0.0.1:8082/). The local HTTP game uses port 8787 for rankings. Shared links always point to the public game. Paste a link into **Sabotage** for local testing.
 
-- Echo Run uses Three.js and WebGL 2. Edit `studio/island.mjs` for the procedural character rig, camera, lighting and pier, `studio/echo.ts` for the interface and input and `play/echo.mjs` for the deterministic scoring and replay rules. The browser tests run against the compiled bundles. Rebuild both before testing.
+- Echo Run uses Three.js and WebGL 2. Edit `studio/island.mjs` for the procedural character rig, camera, lighting and pier, `studio/echo.ts` for the interface and input and `play/echo.mjs` for the deterministic scoring and replay rules. The browser tests run against the compiled bundles. Rebuild all three games before testing.
 - Edit `studio/engine.ts` for Phaser rendering, camera effects and WebGL shading. `play/art.mjs` draws the articulated character and scenery. `play/app.mjs` owns the menu, input, run state, local saves and link flow. `play/ui.mjs` contains icons and procedural sound effects. The static game loads pinned Phaser with an integrity check and falls back to Canvas when unavailable.
-- Rebuild `play/game.js` and `play/echo.js` after editing these modules. Publish the HTML, CSS, generated JS, SVG, two fonts and license files from `play/` together. The current site uses GitHub Pages. A move to Cloudflare Pages requires updating the challenge URL and preserving existing links.
+- Rebuild `play/sky.js`, `play/game.js` and `play/echo.js` after editing these modules. Publish the HTML, CSS, generated JS, WebP art, SVG, two fonts and license files from `play/` together. The current site uses GitHub Pages. A move to Cloudflare Pages requires updating the challenge URL and preserving existing links.
 - The replay format in `play/rules.mjs` uses integer simulation ticks at 60 Hz. Preserve the v1 rules for existing links when introducing incompatible mechanics. No general rigid body simulation is needed for these interactions.
 
 ## Android preview

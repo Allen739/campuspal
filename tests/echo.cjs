@@ -80,7 +80,7 @@ const base = 'https://allen739.github.io/campuspal/play/'
     if (number === 3) await p.waitForSelector('[data-a="share"]', { state: 'attached' })
   }
   try {
-    const p = await page(base)
+    const p = await page(base + 'echo.html')
     await click(p, 'daily')
     for (const n of [1, 2, 3]) await lap(p, n)
     await click(p, 'share')

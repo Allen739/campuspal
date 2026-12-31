@@ -1,6 +1,23 @@
 # CampusPal
 
-[**Play Echo Run**](https://allen739.github.io/campuspal/play/) · [Play Sabotage](https://allen739.github.io/campuspal/play/sabotage.html) · [Local development and Android builds](docs/sabotage.md)
+[**Play CampusPal**](https://allen739.github.io/campuspal/play/) · [How to build and test](docs/sabotage.md) · [Echo Run](https://allen739.github.io/campuspal/play/echo.html) · [Sabotage](https://allen739.github.io/campuspal/play/sabotage.html)
+
+**Kito has 36 seconds to rescue Mango above Dar es Salaam.** Hold anywhere to hook a beacon. Release on gold to dash through drones. A white ring marks a 75-point sweet spot. Break the flying guard’s shield with four golden releases in the last 12 seconds.
+
+<p align="center">
+  <img src="docs/screenshots/flight-menu.webp" width="31%" alt="CampusPal title and Kito above the harbor">
+  <img src="docs/screenshots/flight-swing.webp" width="31%" alt="Kito swinging over the rooftops">
+  <img src="docs/screenshots/flight-guard.webp" width="31%" alt="A timed launch hits the guard carrying Mango">
+</p>
+
+- **Race a friend** by sharing a recorded run, or pass the phone to play on the same screen in turns. The challenge works without an account.
+- **Choose your controls** in Settings. Hold and release, tap twice or press Space. Open Arcade for half-speed training with unlimited hearts.
+- **Make it yours** with a runner name and five scarf colors. Earn cosmetics through play. They have no effect on speed or scoring.
+- **Come back tomorrow** for a new UTC daily course. Records and medals stay on your device. The online Daily Cup is in Sabotage.
+
+The browser and Android preview share the same game code. The preview installs separately from the stable Island Deliveries app.
+
+## Arcade · Echo Run and Sabotage
 
 **You set the traps by running.** Take Mango across a tropical pier three times. Every lane you pick at a gate closes there on the next lap. Leave gold for the 4× finish, collect three colors in a row or spend your one steal to cross an echo. Send the route to a friend and see what they do with the last two laps.
 

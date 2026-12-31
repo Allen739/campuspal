@@ -16,6 +16,11 @@ const run = (...args) =>
 mkdirSync('www', { recursive: true })
 for (const f of [
   'index.html',
+  'echo.html',
+  'sky.js',
+  'sky.css',
+  'harbor.webp',
+  'kito.webp',
   'game.js',
   'echo.js',
   'echo.css',
@@ -34,12 +39,12 @@ if (!existsSync('android')) run('add', 'android')
 run('sync', 'android')
 const dir = 'android/app/src/main/res/'
 const patch = (file, rx, repl) => writeFileSync(file, readFileSync(file, 'utf8').replace(rx, repl))
-patch('android/app/build.gradle', /versionCode [0-9]+/, 'versionCode 2')
-patch('android/app/build.gradle', /versionName "[^"]+"/, 'versionName "2.0.0-preview.2"')
-patch(dir + 'values/ic_launcher_background.xml', /#[A-Fa-f0-9]{6}/, '#76EFFE')
-const src = readFileSync('../play/pal.svg', 'utf8')
-const art = src.replace(/<rect [^>]+\/>/, '')
-const icon = (svg, n) => sharp(Buffer.from(svg), { density: 500 }).resize(n, n).png().toBuffer()
+patch('android/app/build.gradle', /versionCode [0-9]+/, 'versionCode 3')
+patch('android/app/build.gradle', /versionName "[^"]+"/, 'versionName "2.0.0-preview.3"')
+patch(dir + 'values/ic_launcher_background.xml', /#[A-Fa-f0-9]{6}/, '#371B5B')
+const art = readFileSync('../play/kito.webp')
+const src = await sharp(art).flatten({ background: '#371b5b' }).png().toBuffer()
+const icon = (buffer, n) => sharp(buffer).resize(n, n).png().toBuffer()
 for (const [d, k] of Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 })) {
   const base = dir + 'mipmap-' + d + '/ic_launcher'
   const png = await icon(src, 48 * k)
@@ -54,7 +59,7 @@ for (const d of readdirSync(dir).filter((x) => x.startsWith('drawable'))) {
   const file = dir + d + '/splash.png'
   if (!existsSync(file)) continue
   const { width, height } = await sharp(file).metadata()
-  await sharp({ create: { width, height, channels: 4, background: '#76effe' } })
+  await sharp({ create: { width, height, channels: 4, background: '#371b5b' } })
     .composite([{ input: await icon(art, Math.round(Math.min(width, height) * 0.32)) }])
     .png()
     .toFile(file)

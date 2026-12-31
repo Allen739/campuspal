@@ -812,7 +812,7 @@ function action(cmd) {
     case 'go':
       return startRun(course(nextStage()), 'story', state.best[nextStage()] || null)
     case 'echo':
-      return location.assign('./index.html')
+      return location.assign('./echo.html')
     case 'settings':
       return settings()
     case 'help':
