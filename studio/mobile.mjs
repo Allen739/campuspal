@@ -21,6 +21,7 @@ for (const f of [
   'sky.css',
   'harbor.webp',
   'kito.webp',
+  'faces.webp',
   'game.js',
   'echo.js',
   'echo.css',
@@ -39,8 +40,8 @@ if (!existsSync('android')) run('add', 'android')
 run('sync', 'android')
 const dir = 'android/app/src/main/res/'
 const patch = (file, rx, repl) => writeFileSync(file, readFileSync(file, 'utf8').replace(rx, repl))
-patch('android/app/build.gradle', /versionCode [0-9]+/, 'versionCode 3')
-patch('android/app/build.gradle', /versionName "[^"]+"/, 'versionName "2.0.0-preview.3"')
+patch('android/app/build.gradle', /versionCode [0-9]+/, 'versionCode 4')
+patch('android/app/build.gradle', /versionName "[^"]+"/, 'versionName "2.0.0-preview.4"')
 patch(dir + 'values/ic_launcher_background.xml', /#[A-Fa-f0-9]{6}/, '#371B5B')
 const art = readFileSync('../play/kito.webp')
 const src = await sharp(art).flatten({ background: '#371b5b' }).png().toBuffer()

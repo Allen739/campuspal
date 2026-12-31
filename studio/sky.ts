@@ -9,6 +9,7 @@ import {
   encode,
   decode,
   ready,
+  diveWindow,
 } from '../play/flight.mjs'
 import { colors, renderer } from '../play/paint.mjs'
 import { dayId, nameOK } from '../play/rules.mjs'
@@ -29,6 +30,7 @@ const pref = {
   shards: 0,
   kills: 0,
   chain: 0,
+  rings: 0,
   escapes: 0,
   duels: 0,
   daily: 0,
@@ -113,17 +115,18 @@ function settings() {
 function story() {
   panel(
     'Kito & Mango',
-    '<p>Above Dar es Salaam, a flying guard has trapped your pal Mango. You have 36 seconds to get him home.</p><p>Hook a beacon, then release when it turns gold. Your dash breaks drones. Four golden releases break the guard’s shield in the final 12 seconds.</p>' +
+    '<p>Above Dar es Salaam, a flying guard has trapped your pal Mango. You have 36 seconds to get him home.</p><p>Hook a beacon, then release when it turns gold. Your dash breaks drones. On pink, release early to dive for an 850-point ring. Four golden releases break the guard’s shield in the final 12 seconds.</p>' +
       btn('play', 'Fly', 'play', 'primary') +
       btn('practice', 'Try training') +
       back,
   )
 }
 function styles() {
+  mode = 'style'
   const i = pref.style
   panel(
     'Scarf studio',
-    `<div class="sample" style="--t:${colors[i]}"><img src="kito.webp" alt=""><b>${styleNames[i]}</b></div>
+    `<div class="sample" style="--t:${colors[i]}"><canvas id="preview" aria-label="In-flight style preview" width="510" height="365"></canvas><b>${styleNames[i]}</b></div>
  <div class="swatches">${colors.map((c, n) => `<button data-a="color${n}" aria-label="${styleNames[n]}" style="background:${c}">${icon(n === i ? 'check' : unlocked(n) ? '' : 'lock')}</button>`).join('')}</div>
  <p id="status">In-flight scarf and trail · ${pref.shards} shards</p>
  ${back}`,
@@ -134,6 +137,7 @@ function records() {
     ['First crossing', pref.escapes, 1],
     ['Chain reaction', pref.chain, 5],
     ['Drone hunter', pref.kills, 15],
+    ['Ring diver', pref.rings, 3],
     ['Friendly fire', pref.duels, 1],
   ]
   panel(
@@ -213,33 +217,43 @@ function hud() {
     'tip',
     !started
       ? instructions()
-      : ready(s)
+      : diveWindow(s)
         ? pref.toggle
-          ? 'TAP NOW'
-          : 'RELEASE NOW'
-        : s.hook >= 0
-          ? 'Wait for gold'
-          : s.dash
-            ? 'Dash through drones!'
-            : pref.toggle
-              ? 'Tap to hook'
-              : 'Hold to hook',
+          ? 'TAP TO DIVE'
+          : 'LET GO TO DIVE'
+        : s.dive
+          ? 'Dive!'
+          : s.flip
+            ? 'RING +850'
+            : ready(s)
+              ? pref.toggle
+                ? 'TAP NOW'
+                : 'RELEASE NOW'
+              : s.hook >= 0
+                ? 'Wait for gold'
+                : s.dash
+                  ? 'Dash through drones!'
+                  : pref.toggle
+                    ? 'Tap to hook'
+                    : 'Hold to hook',
   )
   set(
     'help',
     !started
       ? 'Save Mango from the guard · 36 seconds'
-      : s.armor === 0
-        ? 'Mango is free!  +1,500'
-        : s.t >= AMBUSH - 60
-          ? 'Break the shield with four perfect launches'
-          : s.t < 430
-            ? 'Dodge red drones or hit them during a dash'
-            : s.t < 795
-              ? 'Release on the white ring for 75 extra points'
-              : `${s.shards} shards  ·  ${s.kills} drones`,
+      : diveWindow(s)
+        ? 'Pink for the ring · wait for gold to dash'
+        : s.armor === 0
+          ? 'Mango is free!  +1,500'
+          : s.t >= AMBUSH - 60
+            ? 'Break the shield with four perfect launches'
+            : s.t < 430
+              ? 'Dodge red drones or hit them during a dash'
+              : s.t < 795
+                ? 'Release on the white ring for 75 extra points'
+                : `${s.shards} shards  ·  ${s.kills} drones`,
   )
-  $('tip').className = ready(s) ? 'lit' : ''
+  $('tip').className = diveWindow(s) ? 'dive' : ready(s) ? 'lit' : ''
 }
 function pause() {
   if (mode !== 'flight') return
@@ -258,6 +272,10 @@ function effects() {
       fx('land')
       continue
     }
+    if (e === 'dive') {
+      fx('jump')
+      continue
+    }
     if (e === 'bounce') continue
     if (pref.motion) view.burst(s, e)
     if (e === 'shard') {
@@ -270,16 +288,20 @@ function effects() {
       continue
     }
     fx(e === 'hurt' ? 'crash' : e === 'smash' ? 'star' : 'double')
-    if (e === 'hurt' || e === 'smash') freeze = pref.motion ? 0.052 : 0
+    if (e === 'hurt' || e === 'smash' || e === 'ring') freeze = pref.motion ? 0.052 : 0
     const el = $('banner')
     el.textContent =
-      e === 'hurt'
-        ? 'HIT!'
-        : e === 'smash'
-          ? 'SMASH +240'
-          : e === 'bullseye'
-            ? 'BULLSEYE +' + (75 + 50 * Math.min(5, s.streak))
-            : 'PERFECT +' + 50 * Math.min(5, s.streak)
+      e === 'ring'
+        ? 'RING +850'
+        : e === 'miss'
+          ? 'MISSED!'
+          : e === 'hurt'
+            ? 'HIT!'
+            : e === 'smash'
+              ? 'SMASH +240'
+              : e === 'bullseye'
+                ? 'BULLSEYE +' + (75 + 50 * Math.min(5, s.streak))
+                : 'PERFECT +' + 50 * Math.min(5, s.streak)
     el.getAnimations().forEach((a) => a.cancel())
     el.animate(
       [
@@ -293,7 +315,28 @@ function effects() {
 }
 function frame(now: number) {
   requestAnimationFrame(frame)
-  if (mode !== 'flight' || !started) return
+  if (mode === 'style') {
+    if (now - last >= 33 && $('preview')) {
+      view.portrait($('preview'), colors[pref.style], pref.motion ? now / 1000 : 1)
+      last = now
+    }
+    return
+  }
+  if (mode !== 'flight') return
+  if (!started) {
+    if (pref.motion && now - last >= 33) {
+      view.draw(
+        flight,
+        ghost,
+        Math.min(0.05, (now - last) / 1000),
+        colors[pref.style],
+        true,
+        rival?.name,
+      )
+      last = now
+    }
+    return
+  }
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000))
   last = now
   if (freeze > 0) {
@@ -323,6 +366,7 @@ function finish() {
     pref.best = Math.max(pref.best, score)
     pref.chain = Math.max(pref.chain, s.best)
     pref.kills += s.kills
+    pref.rings += s.rings
     pref.shards += s.shards
     pref.runs++
     if (s.hp) pref.escapes++
@@ -350,9 +394,9 @@ function finish() {
         : 'Caught!'
   panel(
     title,
-    `<h3>${fmt(score)}</h3>
+    `<div class="finish"><i class="expression ${s.hp && !s.armor ? 'happy' : 'oops'}"></i><h3>${fmt(score)}</h3></div>
  <p>${rival ? `${rival.name} scored ${fmt(rival.score)}` : practice ? 'Practice score' : record ? 'New personal best' : 'Best ' + fmt(pref.best)}</p>
- <div class="stat">${icon('star')}${s.shards} shards · ${s.kills} drones · ${s.best} chain</div>
+ <div class="stat">${icon('star')}${s.shards} shards · ${s.kills} drones · ${s.rings} rings</div>
  <p>${gained.length ? 'Unlocked · ' + gained.join(', ') : s.perfect === 0 ? 'Release as the hook turns gold to launch a dash.' : s.hp ? (s.armor ? 'Land four perfect launches in the last 12 seconds to rescue Mango.' : 'Send your ghost. Who can beat it?') : 'Chain gold releases to fly through red drones.'}</p>
  ${btn('again', 'Run again', 'play', 'primary')}${practice ? '' : btn('share', 'Challenge a friend', 'share') + btn('pass', 'Pass the phone', 'play')}${back}`,
   )

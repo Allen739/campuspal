@@ -5,7 +5,7 @@ export const AMBUSH = 24 * 60,
   HZ = 60,
   END = 36 * HZ,
   ground = 625
-export function course(seed) {
+export function course(seed, version = 2) {
   if (!Number.isInteger(seed) || seed < 1 || seed > 0xffffffff) throw Error('Invalid seed')
   let n = seed
   function rnd() {
@@ -23,12 +23,15 @@ export function course(seed) {
     if (i > 1 && (i % 2 === 0 || i > 22))
       items.push({ x: x + 95, y: i === 4 ? 325 : 254 + Math.floor(rnd() * 260), drone: true })
   }
-  return { hooks, items, seed }
+  return { hooks, items, seed, version }
 }
 export function start(map) {
   return {
     map,
     armor: 4,
+    dive: 0,
+    rings: 0,
+    flip: 0,
     strike: -100,
     x: 0,
     y: 403,
@@ -65,7 +68,26 @@ export function ready(s) {
   const dx = s.x - s.map.hooks[s.hook].x
   return dx >= -36 && dx <= 54
 }
+// Pink is an optional early exit on marked hooks. The lower ring is
+// part of the physics course, not a separate cutscene or score roll.
+export function fork(s, i) {
+  return s.map.version === 2 && i >= 9 && i % 6 === 3 && s.t < AMBUSH - 60
+}
+export function diveWindow(s) {
+  if (!fork(s, s.hook)) return false
+  const dx = s.map.hooks[s.hook].x - s.x
+  return dx >= 70 && dx <= 138 && s.y < 486
+}
 function release(s, auto) {
+  if (!auto && diveWindow(s)) {
+    s.vx = 277
+    s.vy = (525 - s.y) / 0.46 - 172
+    s.dive = 32
+    s.hook = -1
+    s.dash = 0
+    s.events.push('dive')
+    return
+  }
   if (!auto && ready(s)) {
     s.dash = 25
     s.vx = Math.min(335, s.vx + 78)
@@ -107,7 +129,7 @@ export function tick(s, down) {
     s.held = down
     if (!down && s.hook >= 0) release(s, false)
   }
-  if (down && s.hook < 0) {
+  if (down && s.hook < 0 && !s.dive && s.flip < 10) {
     const a = target(s)
     if (a) {
       s.used = s.hook = a.i
@@ -134,6 +156,24 @@ export function tick(s, down) {
   }
   s.x += s.vx / HZ
   s.y += s.vy / HZ
+  if (s.flip) s.flip--
+  if (s.dive) {
+    s.dive--
+    const ring = s.map.hooks[s.used].x + 20
+    if (Math.hypot(s.x - ring, s.y - 525) < 40) {
+      s.score += 850
+      s.rings++
+      s.vy = -485
+      s.vx = 302
+      s.flip = 22
+      s.dash = 25
+      s.dive = 0
+      s.events.push('ring')
+    } else if (!s.dive) {
+      s.streak = 0
+      s.events.push('miss')
+    }
+  }
   if (s.y < 194) {
     s.y = 194
     s.vy = Math.max(0, s.vy)
@@ -183,7 +223,7 @@ export function encode(s, name) {
   const bits = new Uint8Array(END / 8)
   for (const t of s.moves) bits[t >> 3] |= 1 << (t & 7)
   return [
-    1,
+    s.map.version,
     s.map.seed,
     encodeURIComponent(name),
     btoa(String.fromCharCode(...bits))
@@ -197,14 +237,14 @@ export function decode(code) {
   const name = decodeURIComponent(raw)
   if (
     rest.length ||
-    version !== '1' ||
+    !['1', '2'].includes(version) ||
     !/^\d{1,10}$/.test(id) ||
     !nameOK(name) ||
     !tape ||
     !/^[A-Za-z0-9_-]{360}$/.test(tape)
   )
     throw Error('Invalid link')
-  const map = course(+id),
+  const map = course(+id, +version),
     s = start(map)
   const bits = atob(tape.replaceAll('-', '+').replaceAll('_', '/'))
   for (let t = 0; t < END; t++) {

@@ -49,3 +49,30 @@ test('links reject invalid seeds, names, incomplete runs and input after elimina
   ])
     assert.throws(() => decode(bad))
 })
+
+test('pink exits change altitude, reward controlled dives and retain deterministic replay', async () => {
+  const { diveWindow } = await import('../play/flight.mjs')
+  for (let seed = 1; seed < 30; seed++) {
+    const s = start(course(seed))
+    let count = 0,
+      low = false
+    while (!s.ended) {
+      count = diveWindow(s) ? count + 1 : 0
+      tick(s, !ready(s) && count !== 9)
+      if (s.y > 470 && s.dive) low = true
+    }
+    assert.ok(s.rings > 0 && low)
+    assert.equal(decode(encode(s, 'Kito')).score, points(s))
+  }
+})
+test('legacy challenges never offer a pink exit', async () => {
+  const { diveWindow } = await import('../play/flight.mjs')
+  const s = start(course(301, 1))
+  while (!s.ended) {
+    assert.equal(diveWindow(s), false)
+    tick(s, !ready(s))
+  }
+  const old = encode(s, 'Mango')
+  assert.equal(old[0], '1')
+  assert.equal(decode(old).score, points(s))
+})

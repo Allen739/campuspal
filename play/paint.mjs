@@ -1,4 +1,4 @@
-import { AMBUSH, ground, ready, target } from './flight.mjs'
+import { AMBUSH, diveWindow, fork, ground, ready, target } from './flight.mjs'
 const { sin, cos, PI } = Math,
   tau = PI * 2
 const ink = '#110f25',
@@ -8,7 +8,9 @@ const ink = '#110f25',
   hot = '#ff264b'
 export const colors = ['#ff2349', '#35fdd0', '#bf86ff', '#ffbe18', '#d9f6ff']
 export function renderer(canvas) {
-  const g = canvas.getContext('2d')
+  const faces = new Image()
+  faces.src = 'faces.webp'
+  let g = canvas.getContext('2d')
   let w,
     h,
     scale,
@@ -86,14 +88,15 @@ export function renderer(canvas) {
     oval(ink, ex, ey, 7)
     oval('#443a67', ex - 1, ey - 2, 4)
   }
-  function cat(s, tint) {
-    const t = s.t / 60,
+  function cat(s, tint, motion) {
+    const t = s.t ? s.t / 60 : clock,
       dx = s.hook < 0 ? 26 : s.map.hooks[s.hook].x - s.x
     const grip = s.hook >= 0,
       dash = s.dash > 0
     const pitch = Math.atan2(s.vy, s.vx) * 0.43
     g.save()
-    g.rotate(pitch + (dash ? -0.25 : 0))
+    const twist = motion && s.flip && s.hook < 0 ? tau * (1 - s.flip / 22) : 0
+    g.rotate(pitch + (dash ? -0.25 : 0) + twist)
     // Scarf ribbon and tail are separate articulated curves.
     const top = [],
       base = []
@@ -118,41 +121,53 @@ export function renderer(canvas) {
     g.stroke()
     for (const d of [-1, 1]) {
       const f = d * (grip ? 1 : sin(t * 11)),
-        legX = -10 + f * 12 - (dash ? 14 : 0),
-        legY = 25 + f * 3
+        legX = -9 + f * 12 - (dash ? 14 : 0) + (s.dive ? d * 9 : 0),
+        legY = 28 + f * 4 - (dash ? 7 : 0)
       path(ink, [-4, 10, legX - 3, legY - 3, legX, legY], 11)
-      oval(ink, legX, legY, 11, 6, -0.25)
+      path('#493563', [-6, 10, legX - 4, legY - 5], 5)
+      oval(ink, legX, legY, 12, 7, -0.25)
       oval('#ff3041', legX, legY - 1, 9, 4, -0.25)
+      path(milk, [legX - 3, legY - 2, legX - 2, legY + 1, legX + 2, legY - 3], 1.5)
       path(milk, [legX - 8, legY + 5, legX + 9, legY + 1], 2)
     }
     arm(-4, 4, -24, 9 + sin(t * 9) * 4, '#373abe')
     oval(ink, -3, 6, 14, 14)
-    oval('#4353df', -4, 5, 12, 12)
+    oval(fade(0, -2, 17, '#2ed2ff', '#3021ad'), -4, 6, 13, 13)
+    path(milk, [1, 5, 8, 6, 4, 16, 1, 17])
+    path(ink, [-14, 15, -4, 16, 9, 9], 4)
+    rect(gold, -4, 14, 4, 4)
     path(gold, [-12, 7, -3, 9, 7, 1, 4, 7, -4, 12])
     if (grip) arm(4, 4, dx * 0.12 + 18, -30, '#355cf0')
     else arm(9, 8, dash ? 29 : 18, dash ? 1 : 13, '#364fea')
     g.save()
     g.translate(3, -10 + sin(t * 7))
     g.rotate(-pitch * 0.42)
-    path(ink, [-19, -6, -20, -27, -3, -17, 8, -17, 20, -25, 18, -5])
-    path('#b73358', [-16, -12, -17, -22, -7, -15, -16, -12])
-    oval(ink, 0, -2, 23, 19)
-    oval(fade(0, -21, 11, '#44375b', '#18142b'), 0, -3, 21, 17)
-    path('#19162e', [-20, -9, 4, -18, -4, -8, 21, -8, 20, 0, -18, 10])
-    ring(gold, 0, -2, 19, 2, 3.6, 5.31)
-    oval(ink, -17, 0, 8, 11)
-    oval(gold, -18, 0, 6, 9)
-    oval('#3c2148', -19, 0, 4, 6)
-    path(mint, [-21, 0, -18, -5, -18, -1, -16, -1, -20, 4, -19, 0])
-    for (const d of [-1, 1]) {
-      const x = 6 + d * 9
-      oval(mint, x, -1, d === 1 ? 3.6 : 5.7, (s.t + 30) % 181 < 4 ? 1 : 6, d * -0.41)
-      oval(ink, x + 1, -1, 1.75, (s.t + 30) % 181 < 4 ? 0.55 : 4)
-      path(ink, [x - d * 6, -3, x + d * 6, -8], 2.5)
+    // Select an expression on the head joint without deforming the art.
+    const pose =
+      s.guard > 53 || s.dive ? 2 : s.flip || (s.t - s.strike < 28 && !s.armor) ? 3 : dash ? 1 : 0
+    if (faces.naturalWidth) {
+      g.drawImage(faces, (pose % 2) * 320 + 2, (pose >> 1) * 320 + 2, 316, 316, -27, -38, 54, 54)
+    } else {
+      path(ink, [-19, -6, -20, -27, -3, -17, 8, -17, 20, -25, 18, -5])
+      path('#b73358', [-16, -12, -17, -22, -7, -15, -16, -12])
+      oval(ink, 0, -2, 23, 19)
+      oval(fade(0, -21, 11, '#44375b', '#18142b'), 0, -3, 21, 17)
+      path('#19162e', [-20, -9, 4, -18, -4, -8, 21, -8, 20, 0, -18, 10])
+      ring(gold, 0, -2, 19, 2, 3.6, 5.31)
+      oval(ink, -17, 0, 8, 11)
+      oval(gold, -18, 0, 6, 9)
+      oval('#3c2148', -19, 0, 4, 6)
+      path(mint, [-21, 0, -18, -5, -18, -1, -16, -1, -20, 4, -19, 0])
+      for (const d of [-1, 1]) {
+        const x = 6 + d * 9
+        oval(mint, x, -1, d === 1 ? 3.6 : 5.7, (s.t + 30) % 181 < 4 ? 1 : 6, d * -0.41)
+        oval(ink, x + 1, -1, 1.75, (s.t + 30) % 181 < 4 ? 0.55 : 4)
+        path(ink, [x - d * 6, -3, x + d * 6, -8], 2.5)
+      }
+      path(gold, [5, -19, 11, -20, 6, -15, 10, -16, 2, -9, 5, -14, 1, -13])
+      path(milk, [4, 7, 11, 6, 8, 10])
+      path('#ffcc83', [-19, -8, -20, -26, -10, -20], 1.5)
     }
-    path(gold, [5, -19, 11, -20, 6, -15, 10, -16, 2, -9, 5, -14, 1, -13])
-    path(milk, [4, 7, 11, 6, 8, 10])
-    path('#ffcc83', [-19, -8, -20, -26, -10, -20], 1.5)
     g.restore()
     path(ink, [-14, 0, 5, 5, 16, 1, 10, 9, -5, 10, -17, 6])
     path(tint, [-16, 0, 8, 6, 15, 2, 9, 8, -8, 7])
@@ -223,8 +238,99 @@ export function renderer(canvas) {
       rect('#474477', k, ground + 30, 118, 2)
     }
   }
-  function beacon(x, y, active, good) {
-    const c = good ? gold : active ? mint : '#d1bfff'
+  function waterfront(s, motion) {
+    const shift = scroll * 0.46
+    const phase = s.t / 60
+    for (let k = -((shift % 970) + 970) % 970; k < w; k += 970) {
+      const c = '#1d1539'
+      g.save()
+      g.translate(k, 0)
+      // Concrete viaduct and two stay fans framing the harbor.
+      for (const center of [200, 610]) {
+        for (const side of [-1, 1]) {
+          for (let i = 1; i < 8; i++)
+            path('#612b58', [center, 431 + i * 10, center + side * i * 27, 568], 1.4)
+          path(c, [center + side * 14, 607, center + side * 3, 419], 5)
+        }
+        rect('#ff8869', center - 3, 417, 6, 3)
+        if (motion) oval('#ff654866', center, 418, 5 + sin(clock * 5) * 2)
+      }
+      rect(c, 0, 568, 971, 13)
+      for (let n = 0; n < 12; n++) {
+        rect(c, n * 85, 578, 9, 56)
+        rect('#f8b15f', n * 85, 567, 13, 2)
+      }
+      for (const px of [20, 380, 806, 845]) {
+        g.save()
+        g.translate(px, 605)
+        g.scale(px === 845 ? 0.68 : 1, px === 845 ? 0.68 : 1)
+        path(c, [-8, 0, -2, -81, 7, -99, 5, -60, 3, 0])
+        for (let i = -3; i <= 3; i++) {
+          const a = i * 0.55 + (motion ? 0.04 * sin(i + phase * 2) : 0)
+          g.save()
+          g.translate(5, -90)
+          g.rotate(a)
+          path(c, [-2, 1, -10, -22, -7, -42, 2, -54, 0, -32, 4, -35, 4, -25, 8, -27, 6, -14, 2, 1])
+          g.restore()
+        }
+        g.restore()
+      }
+      g.restore()
+    }
+    for (let k = -(((shift + phase * 101) % 1470) + 1470) % 1470; k < w; k += 1470) {
+      for (let i = 0; i < 4; i++) {
+        const x = k + i * 105
+        rect(ink, x, 546, 104, 21)
+        rect('#804267', x + 1, 547, 102, 4)
+        for (let j = 0; j < 8; j++)
+          rect((j + i) % 3 ? '#ffc694' : '#c393a0', x + 5 + j * 12, 553, 8, 7)
+        rect('#ff765e', x, 563, 101, 2)
+        if (!i) path('#ffe59f55', [x, 558, x - 56, 565, x, 561])
+      }
+    }
+    // Rooftop spectators react to a running streak.
+    for (let k = -(((scroll * 0.72) % 430) + 430) % 430; k < w; k += 430) {
+      for (let i = 0; i < 7; i++) {
+        const x = k + 12 * i,
+          y =
+            608 +
+            sin(i) * 4 -
+            (motion ? Math.abs(sin(clock * 6 + i * 0.5)) * (s.streak >= 3 ? 10 : 3) : 0)
+        oval(ink, x, y, 5)
+        rect(ink, x - 4, y + 4, 8, 28)
+        path(ink, [x - 7, y - 5, x, y + 11, x + 7, y - 6], 3)
+        rect(i % 2 ? mint : gold, x + 6, y - 12, 2, 8)
+      }
+      rect('#271238', k + 108, 587, 5, 40)
+      path('#ec2357', [k + 109, 588, k + 149, 593, k + 109, 604])
+      star(k + 120, 596, 4, milk)
+    }
+  }
+  function portal(s, a) {
+    const x = a.x + 20 - scroll,
+      y = 525
+    if (x < -48 || x > w + 48 || (s.used >= a.i && !s.dive)) return
+    g.save()
+    g.translate(x, y)
+    const on = s.dive && a.i === s.used
+    oval('#f0217677', 0, 0, 28, 42)
+    for (const r of [31, 26]) {
+      g.beginPath()
+      g.ellipse(0, 0, r * 0.68, r, 0, 0, tau)
+      g.strokeStyle = r === 31 ? ink : on ? milk : '#ff37a4'
+      g.lineWidth = r === 31 ? 9 : 6
+      g.stroke()
+    }
+    for (let i = 0; i < 5; i++) {
+      const p = clock * 3 + (i * tau) / 5
+      star(24 * cos(p), 36 * sin(p), 4, milk)
+    }
+    label('+850', 0, 6, 16, milk)
+    g.restore()
+  }
+
+  function beacon(x, y, active, good, pink) {
+    const c = pink ? '#ff58b3' : good ? gold : active ? mint : '#d1bfff'
     path('#22113977', [x, -80, x, y], 2)
     g.save()
     g.translate(x, y)
@@ -349,7 +455,7 @@ export function renderer(canvas) {
     g.restore()
   }
   function burst(s, event) {
-    const big = event === 'hurt' || event === 'smash'
+    const big = event === 'hurt' || event === 'smash' || event === 'ring'
     for (let j = 0; j < (big ? 26 : 8); j++) {
       const a = Math.random() * tau,
         v = Math.random() * 220
@@ -359,7 +465,7 @@ export function renderer(canvas) {
         vx: cos(a) * v,
         vy: sin(a) * v,
         t: 0.22 + Math.random() * 0.22,
-        c: j % 2 ? milk : big ? hot : gold,
+        c: j % 2 ? milk : event === 'ring' ? '#ff58b3' : big ? hot : gold,
       })
     }
   }
@@ -373,6 +479,7 @@ export function renderer(canvas) {
     const focus = target(s)
     atmosphere(s, motion)
     city(scroll)
+    waterfront(s, motion)
     guard(s, motion)
     if (motion) {
       for (let i = 0; i < 18; i++) {
@@ -399,7 +506,14 @@ export function renderer(canvas) {
     for (const a of s.map.hooks) {
       const x = a.x - scroll
       if (x < -30 || x > w + 30 || (a.i <= s.used && a.i !== s.hook)) continue
-      beacon(x, a.y, s.hook === a.i || (s.hook < 0 && a === focus), s.hook === a.i && ready(s))
+      if (fork(s, a.i)) portal(s, a)
+      beacon(
+        x,
+        a.y,
+        s.hook === a.i || (s.hook < 0 && a === focus),
+        s.hook === a.i && ready(s),
+        s.hook === a.i && diveWindow(s),
+      )
     }
     s.map.items.forEach((o, i) => {
       const x = o.x - scroll
@@ -421,7 +535,7 @@ export function renderer(canvas) {
         g.save()
         g.translate(x, y)
         g.globalAlpha = 0.53
-        cat(ghost, mint)
+        cat(ghost, mint, motion)
         g.restore()
         label(friend, x, y - 46, 15, mint)
       } else label(x < 0 ? '◀ ' + friend : friend + ' ▶', x < 0 ? 64 : w - 64, y, 14, mint)
@@ -457,8 +571,15 @@ export function renderer(canvas) {
       ring(mint, 0, 0, 44, 5, angle, angle + 4)
       ring(milk, 0, 0, 38, 2, -angle, -angle + 4)
     }
-    cat(s, color)
+    cat(s, color, motion)
     g.restore()
+    if (diveWindow(s)) {
+      const x2 = s.map.hooks[s.hook].x + 20 - scroll
+      for (let i = 1; i <= 6; i++) {
+        const p = i / 7
+        oval('#ffcefd', x + (x2 - x) * p, s.y + (525 - s.y) * p * p, 2 + i * 0.36)
+      }
+    }
     if (s.hook >= 0 && ready(s)) {
       const remain = (54 + s.map.hooks[s.hook].x - s.x) / 90
       ring(gold, x, s.y, 39, 3, -PI / 2, -PI / 2 + tau * remain)
@@ -472,12 +593,32 @@ export function renderer(canvas) {
         p.y += p.vy * dt
         p.vy += 220 * dt
         if (p.t <= 0) sparks.splice(i, 1)
-        else star(p.x - scroll, p.y, p.t * 12, p.c)
+        else if (Math.abs(p.x - s.x) + Math.abs(p.y - s.y) > 21)
+          star(p.x - scroll, p.y, p.t * 12, p.c)
       }
     g.restore()
   }
   return {
     draw,
+    portrait(surface, tint, t) {
+      const primary = g
+      g = surface.getContext('2d')
+      g.save()
+      try {
+        g.clearRect(0, 0, surface.width, surface.height)
+        g.translate(353, 198 + 8 * sin(t * 3))
+        g.scale(3.92, 3.92)
+        g.lineJoin = g.lineCap = 'round'
+        cat(
+          { t: t * 60 + 1, x: 0, y: 0, hook: -1, vy: 24 * sin(t * 3), vx: 170, armor: 4 },
+          tint,
+          false,
+        )
+      } finally {
+        g.restore()
+        g = primary
+      }
+    },
     size,
     burst,
     reset() {

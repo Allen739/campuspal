@@ -6,10 +6,10 @@
 
 Start a normal run with Play or choose the daily seed. Hold anywhere to hook the next beacon and release on gold to launch. A white ring marks the center of the timing window. On a keyboard, hold Space and press Escape to pause. Settings offers a tap-to-toggle control and reduced effects. Arcade has a training mode with unlimited hearts and a slower clock. Training never grants unlocks or sends a challenge.
 
-Each launch scores 50 times your chain up to a 5× multiplier. Centered releases earn 75 more. Shards pay 20 and drone hits during a dash pay 240. Breaking all four shield segments after second 24 pays 1,500. The score also includes distance and 150 per heart left at the finish. Only gameplay determines the score.
+Each launch scores 50 times your chain up to a 5× multiplier. Centered releases earn 75 more. Shards pay 20 and drone hits during a dash pay 240. Breaking all four shield segments after second 24 pays 1,500. Pink beacons offer a short early release window. A successful dive through the low ring adds 850 points and launches Kito back up. Missing the ring breaks the chain. The score also includes distance and 150 per heart left at the finish. Only gameplay determines the score.
 
-- Edit `play/flight.mjs` for the fixed 60 Hz simulation, generation and replay codec. The `#fly=` fragment carries a format version, seed, nickname and bitset of input transitions. It contains no trusted score. A receiver simulates the tape again. Existing links depend on the version 1 rules. Version incompatible changes separately.
-- Edit `play/paint.mjs` for Canvas 2D rendering, articulated poses, cached rooftop layers, scarf curves, effects and guard animation. `play/harbor.webp` and `play/kito.webp` are original AI-generated background and menu artwork. During play the character is drawn in code.
+- Edit `play/flight.mjs` for the fixed 60 Hz simulation, generation and replay codec. The `#fly=` fragment carries a format version, seed, nickname and bitset of input transitions. It contains no trusted score. A receiver simulates the tape again. Replay format 2 enables dives. Format 1 keeps the earlier course behavior and never offers a pink dive. Preserve both when introducing further changes.
+- Edit `play/paint.mjs` for Canvas 2D rendering, articulated poses, cached rooftop layers, scarf curves, effects and guard animation. `play/harbor.webp`, `play/kito.webp` and `play/faces.webp` supply original AI-generated background art, menu art and head expressions. During play the character is drawn in code.
 - Edit `studio/sky.ts` for menus, local progress, input and challenge sharing, and `play/sky.css` for responsive layouts. Rebuild `play/sky.js` before serving. Links open on GitHub Pages. Use your local base URL plus the same fragment for development.
 - The chase runs without a server. Scores, medal progress and settings stay in local storage. Anyone with a shared link can replay it and see its nickname. No purchases, ads or remote analytics are enabled.
 
@@ -70,3 +70,10 @@ A Sabotage link carries the level, chosen nicknames, traps and jump ticks in its
 Daily Cup uses the UTC date. Only opening rankings or explicitly posting or removing a result contacts the board. `POST /api/sabotage` receives a random device key and returns a rotating alias. Posting shares a replay and its recomputed score. The server stores a day-specific hash, ticks and best score. It displays the top 30 and the caller's own result. Players can remove today's entry. Older rows are pruned when new results arrive. No email, existing account or contacts are needed. Validation rejects impossible runs but cannot distinguish scripted play from human taps. Local play counters are never uploaded.
 
 The existing free Render service can sleep. Board reads and posts are optional. Story and challenge runs continue during a cold start or outage. No paid runner, analytics provider or keep-awake job is required.
+
+## Publishing the preview
+
+1. Build both targets with `npm run mobile --prefix studio` and the release Gradle task. Bump the Android version name and code in `studio/mobile.mjs` before releasing a new build.
+2. Keep signing keys outside the repo. Verify the package name, certificate fingerprint against the previous preview, APK signature and alignment. Compare the browser assets inside the APK to the committed game files.
+3. Deploy the landing page, `island.html`, and the static game assets to the root of the `gh-pages` branch. Publish only the signed APK as `CampusPal-preview.apk` there. The website uses this fixed path. Publishing a new GitHub Release alone will not replace it. The older Island Deliveries page continues to check GitHub Releases.
+4. Fetch the public APK after Pages finishes deploying. Compare its SHA-256 to the signed output and verify a real challenge link. Check Android installation, touch controls and offline launch on hardware before promoting to stable.

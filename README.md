@@ -1,8 +1,8 @@
 # CampusPal
 
-[**Play CampusPal**](https://allen739.github.io/campuspal/play/) · [How to build and test](docs/sabotage.md) · [Echo Run](https://allen739.github.io/campuspal/play/echo.html) · [Sabotage](https://allen739.github.io/campuspal/play/sabotage.html)
+[**Play CampusPal**](https://allen739.github.io/campuspal/play/) · [Download Android preview](https://allen739.github.io/campuspal/CampusPal-preview.apk) · [How to build and test](docs/sabotage.md) · [Echo Run](https://allen739.github.io/campuspal/play/echo.html) · [Sabotage](https://allen739.github.io/campuspal/play/sabotage.html)
 
-**Kito has 36 seconds to rescue Mango above Dar es Salaam.** Hold anywhere to hook a beacon. Release on gold to dash through drones. A white ring marks a 75-point sweet spot. Break the flying guard’s shield with four golden releases in the last 12 seconds.
+**Kito has 36 seconds to rescue Mango above Dar es Salaam.** Hold anywhere to hook a beacon. Release on gold to dash through drones. A white ring marks a 75-point sweet spot. On pink, let go early to dive through a lower ring for 850 points. Break the flying guard’s shield with four golden releases in the last 12 seconds.
 
 <p align="center">
   <img src="docs/screenshots/flight-menu.webp" width="31%" alt="CampusPal title and Kito above the harbor">
@@ -15,7 +15,21 @@
 - **Make it yours** with a runner name and five scarf colors. Earn cosmetics through play. They have no effect on speed or scoring.
 - **Come back tomorrow** for a new UTC daily course. Records and medals stay on your device. The online Daily Cup is in Sabotage.
 
-The browser and Android preview share the same game code. The preview installs separately from the stable Island Deliveries app.
+The [website](https://allen739.github.io/campuspal/) offers the same game in your browser and as a signed Android preview. The preview updates earlier 2.0 previews and installs separately from [Island Deliveries](https://allen739.github.io/campuspal/island.html). The stable app keeps its own data.
+
+## Quick start for the current game
+
+Serve the repository root over HTTP and open [the local game](http://127.0.0.1:8082/play/). The compiled browser files are included. For code changes, use Node 24, install the dependencies and rebuild.
+
+```sh
+npm ci
+npm ci --prefix studio
+npm run build --prefix studio
+npm test
+python3 -m http.server 8082 --bind 127.0.0.1
+```
+
+See the [development guide](docs/sabotage.md) for browser tests, replay compatibility and Android signing. The Expo instructions further down apply to the older app.
 
 ## Arcade · Echo Run and Sabotage
 
