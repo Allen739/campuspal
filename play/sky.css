@@ -620,3 +620,33 @@ input {
     height: 41vh;
   }
 }
+.guide .dive {
+  color: #ff79b9;
+}
+.finish {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  align-items: center;
+}
+.expression {
+  display: block;
+  width: 64px;
+  height: 64px;
+  background: url(faces.webp) left top/200% 200%;
+}
+.expression.happy {
+  background-position: right bottom;
+}
+.expression.oops {
+  background-position: left bottom;
+}
+#preview {
+  position: relative;
+  width: 65%;
+  height: auto;
+  visibility: visible;
+}
+.sample::before {
+  display: none;
+}
