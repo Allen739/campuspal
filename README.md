@@ -5,10 +5,13 @@
 **Kito has 36 seconds to rescue Mango above Dar es Salaam.** Swing from rooftop beacons, break through drones and turn the guard’s attacks back on its cage. Once Mango escapes, a well-timed launch sends him hunting alongside you.
 
 <p align="center">
-  <img src="docs/screenshots/flight-menu.webp" width="31%" alt="CampusPal title and Kito above the harbor">
-  <img src="docs/screenshots/flight-swing.webp" width="31%" alt="Kito swinging over the rooftops">
-  <img src="docs/screenshots/flight-guard.webp" width="31%" alt="Kito facing the mechanical owl with Mango in its cage">
+  <img src="docs/screenshots/flight-swing.webp" width="24%" alt="Kito casting a line above the harbor">
+  <img src="docs/screenshots/flight-rooftops.webp" width="24%" alt="Racing over the market at sunset">
+  <img src="docs/screenshots/flight-guard.webp" width="24%" alt="The owl attacks near the lighthouse">
+  <img src="docs/screenshots/flight-lagoon.webp" width="24%" alt="Kito and Mango crossing the lagoon after the rescue">
 </p>
+
+The storm stays over the lighthouse until you break the last lock. Free Mango early and you get more time to hunt drones together over the lagoon.
 
 ### Your first flight
 

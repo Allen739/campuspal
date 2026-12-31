@@ -42,6 +42,9 @@ export function start(map) {
     bull: false,
     wounded: -100,
     punched: -100,
+    contact: -1,
+    bounced: -100,
+    blocked: false,
     failed: -100,
     changed: -100,
     x: 0,
@@ -178,6 +181,7 @@ function counter(s, wave) {
     s.vy = -260
     return
   }
+  s.blocked = wave.brace
   s.strike = s.t
   s.armor--
   s.score += s.armor ? 300 : 1500
@@ -263,6 +267,7 @@ export function tick(s, down) {
     s.y = ground - 19
     s.vy = -470
     s.hook = -1
+    s.bounced = s.t
     s.events.push('bounce')
   }
   const items = s.map.items
@@ -286,6 +291,7 @@ export function tick(s, down) {
       if (focus && !s.dash) continue
       if (s.dash) {
         s.score += 240
+        s.contact = i
         s.punched = s.t
         s.kills++
         s.events.push('smash')

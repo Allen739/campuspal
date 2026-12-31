@@ -357,8 +357,26 @@ function effects() {
     )
   }
 }
+let landedAt = 0,
+  landingDone = false
+function drawLanding(now: number) {
+  const surface = $('curtain')
+  if (surface)
+    view.ending(
+      surface,
+      colors[pref.style],
+      pref.motion ? (now - landedAt) / 1000 : 2,
+      Boolean(flight.hp && !flight.armor),
+    )
+}
 function frame(now: number) {
   requestAnimationFrame(frame)
+  if (mode === 'results' && pref.motion && now - last >= 33 && !landingDone) {
+    landingDone = now - landedAt >= 6000
+    drawLanding(now)
+    last = now
+    return
+  }
   if (mode === 'style') {
     if (now - last >= 33 && $('preview')) {
       view.portrait($('preview'), colors[pref.style], pref.motion ? now / 1000 : 1)
@@ -368,13 +386,13 @@ function frame(now: number) {
   }
   if (mode !== 'flight') return
   if (!started) {
-    if (pref.motion && now - last >= 33) {
+    if (now - last >= (pref.motion ? 33 : 250)) {
       view.draw(
         flight,
         ghost,
         Math.min(0.05, (now - last) / 1000),
         colors[pref.style],
-        true,
+        pref.motion,
         rival?.name,
       )
       last = now
@@ -388,6 +406,8 @@ function frame(now: number) {
     return
   }
   acc += dt * HZ * (practice ? 0.53 : 1)
+  if (acc < 1) return
+  const previousTick = flight.t
   while (acc >= 1 && !flight.ended) {
     tick(flight, held)
     if (practice) flight.hp = 3
@@ -396,7 +416,14 @@ function frame(now: number) {
     acc--
     if (freeze > 0) break
   }
-  view.draw(flight, ghost, dt, colors[pref.style], pref.motion, rival?.name)
+  view.draw(
+    flight,
+    ghost,
+    (flight.t - previousTick) / HZ,
+    colors[pref.style],
+    pref.motion,
+    rival?.name,
+  )
   hud()
   if (flight.ended) finish()
 }
@@ -438,12 +465,15 @@ function finish() {
         : 'Caught!'
   panel(
     title,
-    `<div class="finish"><i class="expression ${s.hp && !s.armor ? 'happy' : 'oops'}"></i><h3>${fmt(score)}</h3></div>
+    `<canvas id="curtain" width="660" height="230" aria-hidden="true" class="${s.hp && !s.armor ? 'saved' : ''}"></canvas><div class="finish"><h3>${fmt(score)}</h3></div>
  <p>${rival ? `${rival.name} scored ${fmt(rival.score)}` : practice ? 'Practice score' : record ? 'New personal best' : 'Best ' + fmt(pref.best)}</p>
  <div class="stat">${icon('star')}${s.shards} shards · ${s.kills} drones · ${s.rings} rings${s.assists ? ' · ' + s.assists + ' assists' : ''}</div>
  <p>${gained.length ? 'Unlocked · ' + gained.join(', ') : s.perfect === 0 ? 'Release as the hook turns gold to launch a dash.' : s.hp ? (s.armor ? (s.map.version >= 3 ? 'Red means cut. Blue means hold. Stay there until impact to return four shots.' : 'Land four perfect launches in the last 12 seconds to rescue Mango.') : 'Send your ghost. Who can beat it?') : 'Chain gold releases to fly through red drones.'}</p>
  ${btn('again', 'Run again', 'play', 'primary')}${practice ? '' : btn('share', 'Challenge a friend', 'share') + btn('pass', 'Pass the phone', 'play')}${back}`,
   )
+  landingDone = false
+  landedAt = performance.now()
+  drawLanding(landedAt)
 }
 function share() {
   const url = 'https://allen739.github.io/campuspal/play/#fly=' + encode(flight, pref.name)

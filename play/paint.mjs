@@ -1,4 +1,5 @@
-import { pose, drawKito } from './rig.mjs'
+import { coast, light } from './coast.mjs'
+import { pose, drawKito, landing } from './rig.mjs'
 import { attack, AMBUSH, diveWindow, fork, ground, ready, target } from './flight.mjs'
 const { sin, cos, PI } = Math,
   tau = PI * 2
@@ -9,6 +10,10 @@ const ink = '#07151c',
   hot = '#ff503b'
 export const colors = ['#dd2b21', '#35fdd0', '#bf86ff', '#ffbe18', '#d9f6ff']
 export function renderer(canvas) {
+  const kit = new Image()
+  kit.src = 'kit.webp'
+  const bird = new Image()
+  bird.src = 'mango.webp'
   const gear = new Image()
   gear.src = 'gear.webp'
   const atlas = new Image()
@@ -16,6 +21,7 @@ export function renderer(canvas) {
   const faces = new Image()
   faces.src = 'faces.webp'
   let g = canvas.getContext('2d')
+  const world = coast(g)
   let w,
     h,
     scale,
@@ -88,7 +94,41 @@ export function renderer(canvas) {
     ])
   }
   function cat(s, tint, motion, rig = pose(s, motion)) {
-    drawKito(g, s, tint, motion, rig, faces, gear, { oval, path, ring })
+    drawKito(g, s, tint, motion, rig, faces, gear, kit, { oval, path, ring })
+  }
+  // Composite Kito once, then use the same alpha for directional rim
+  // lighting. The light follows the whole silhouette including the silk.
+  const runner = document.createElement('canvas')
+  const edge = document.createElement('canvas')
+  const density = devicePixelRatio > 1.5 ? 3 : 2
+  edge.width = runner.width = 192 * density
+  edge.height = runner.height = 224 * density
+  const layer = runner.getContext('2d')
+  const rim = edge.getContext('2d')
+  layer.setTransform(density, 0, 0, density, 116 * density, 112 * density)
+  layer.lineJoin = layer.lineCap = 'round'
+  function litCat(s, tint, motion, rig, rain) {
+    const main = g
+    g = layer
+    try {
+      g.clearRect(-116, -112, 192, 224)
+      cat(s, tint, motion, rig)
+    } finally {
+      g = main
+    }
+    g.drawImage(runner, -116, -112, 192, 224)
+    // Separate surfaces let the GPU retain its texture between passes.
+    rim.globalCompositeOperation = 'copy'
+    rim.drawImage(runner, 0, 0)
+    rim.globalCompositeOperation = 'source-in'
+    rim.fillStyle = rain > 0.5 ? '#a9efff' : '#ffdf90'
+    rim.fillRect(0, 0, edge.width, edge.height)
+    rim.globalCompositeOperation = 'destination-out'
+    rim.drawImage(runner, -density, density * 1.35)
+    g.save()
+    g.globalAlpha *= 0.86
+    g.drawImage(edge, -116, -112, 192, 224)
+    g.restore()
   }
   function size() {
     const d = Math.min(2, devicePixelRatio, Math.sqrt(1640000 / (innerWidth * innerHeight)))
@@ -101,52 +141,37 @@ export function renderer(canvas) {
     g.lineCap = g.lineJoin = 'round'
   }
   size()
-  // Sweep past lanterns, wires and the tarred edge of the pier.
-  function waterfront(s, motion) {
-    const foot = ground + 17,
-      drift = scroll * 0.69
-    for (let x = -((drift % 683) + 683) % 683; x < w; x += 683) {
-      const y = foot - 66
+  function tether(s, handX, handY, anchor, color, motion) {
+    // Wind the line straight over six ticks, then let it vibrate and
+    // settle under tension. The visual line always starts at the cuff.
+    const age = s.t - s.caught
+    const u = motion ? Math.min(1, age / 6) : 1
+    const dx = anchor.x - scroll - handX,
+      dy = anchor.y - handY
+    const t = 1 - (1 - u) ** 2
+    const x = handX + dx * t,
+      y = handY + dy * t
+    const whip = motion ? sin(age * 0.8) * 26 * Math.max(0, 1 - age / 14) : 0
+    for (const [c, l] of [
+      [ink, 4.2],
+      [color, 2.1],
+      ['#fff5d3', 0.7],
+    ]) {
       g.beginPath()
-      g.moveTo(x, y)
-      g.quadraticCurveTo(x + 341, y + 104, x + 683, y)
-      g.lineWidth = 2
-      g.strokeStyle = '#13212b'
+      g.moveTo(handX, handY)
+      g.quadraticCurveTo((x + handX) / 2 + whip, (y + handY) / 2 + Math.abs(whip), x, y)
+      g.strokeStyle = c
+      g.lineWidth = l
       g.stroke()
-      for (let j = 0; j < 14; j++) {
-        const u = j / 14,
-          bulb = y + 208 * u * (1 - u) + 5
-        oval('#f3963e38', x + 683 * u, bulb, 8)
-        oval('#ffcf73', x + 683 * u, bulb, 2, 3.5)
-      }
-      path(ink, [x - 7, foot, x - 4, y - 23, x + 3, y - 23, x + 6, foot])
-      path('#d08447', [x - 5, y - 23, x - 5, foot], 1.5)
-      for (let i = 0; i < 3; i++) rect('#935932', x - 6, y + 5 * i, 12, 2)
+    }
+    if (kit.naturalWidth) {
       g.save()
-      g.translate(x, y - 17)
-      for (let i = 0; i < 16; i++) {
-        let v = motion ? sin(clock * 4 - i * 0.34) * i * 0.42 : 0
-        path(i % 3 ? '#962c26' : '#b83c28', [
-          -i * 4,
-          v,
-          -i * 4 - 5,
-          v + 2,
-          -i * 4 - 4,
-          v + 16 - i * 0.48,
-          -i * 4,
-          v + 17 - i * 0.52,
-        ])
-      }
+      g.translate(x, y)
+      g.rotate(Math.atan2(dy, dx) + PI / 2)
+      g.drawImage(kit, 68, 386, 248, 380, -12, u < 1 ? -19 : 6, 24, 37)
       g.restore()
     }
-    rect(fade(0, foot - 23, foot + 68, '#06192100', '#041016'), 0, foot - 23, w, h)
-    for (let k = -(scroll % 171) - 171; k < w; k += 171) {
-      rect('#0b171d', k, foot, 172, 40)
-      rect('#543b30', k, foot, 169, 4)
-      path('#f0ad61', [k, foot, k + 72, foot - 1, k + 155, foot, k + 23, foot + 2])
-      path('#1a2a2e', [k, foot + 6, k + 167, foot + 6, k + 165, foot + 15, k + 5, foot + 10])
-      for (let j = 0; j < 3; j++) oval('#7c5941', k + 7 + j * 77, foot + 10, 1.6)
-    }
+    if (age >= 6 && age < 16 && motion) ring(color, x, y, 16 + (age - 6) * 1.55, 1)
   }
   function portal(s, a) {
     const x = a.x + 20 - scroll,
@@ -193,7 +218,7 @@ export function renderer(canvas) {
     if (at < -70) return
     const wave = attack(s)
     const impact = s.t - s.strike
-    const heave = motion ? Math.max(0, 1 - impact / 30) : 0
+    const heave = motion && s.armor ? Math.max(0, 1 - impact / 30) : 0
     const x = Math.min(w * 0.712, s.x - scroll + 310) + Math.max(0, -at) * 5 + heave * heave * 58,
       y =
         255 +
@@ -218,9 +243,9 @@ export function renderer(canvas) {
       path(c, [pos - 33, -6, pos + 9, 0, pos - 33, 6, pos - 15, 0])
       oval(milk, pos, 0, 6, 3)
       g.restore()
-      ring(ink, bx, by, 60, 6)
-      ring(c, bx, by, 60, 4, -PI / 2, -PI / 2 + tau * f)
-      if (wave.charged) ring(milk, bx, by, 64, 2)
+      ring(ink, bx, by, 66, 5)
+      ring(c, bx, by, 66, 3, -PI / 2, -PI / 2 + tau * f)
+      if (wave.charged) ring(milk, bx, by, 70, 1.6)
       const k = wave.brace ? 'HOLD' : 'CUT'
       label(
         k + (wave.left > 42 ? ' SOON' : ''),
@@ -270,8 +295,8 @@ export function renderer(canvas) {
       }
     }
     if (!s.armor) {
-      const px = s.x - scroll - 58,
-        py = s.y - 46 + sin(clock * 7) * 6
+      const px = s.x - scroll - 54 + sin(clock * 4) * 6,
+        py = s.y - 66 + sin(clock * 7) * 6 - Math.max(-25, Math.min(28, s.vy * 0.092))
       const f = Math.min(1, (s.t - s.strike) / 38)
       const age = s.t - s.sortie
       if (age < 27) {
@@ -284,7 +309,14 @@ export function renderer(canvas) {
         const ax = px + (dx - px) * u * reach,
           ay = py + (dy - py) * u * reach - 66 * sin(PI * (u + v))
         if (motion) {
-          path(gold, [px, py, ax, ay, px + 12, py - 12])
+          for (let j = 0; j < 7; j++) {
+            const n = Math.max(0, age - j - 1),
+              f = Math.min(1, n / 12),
+              r = Math.max(0, (n - 12) / 15)
+            const tx = px + (dx - px) * f * (1 - r),
+              ty = py + (dy - py) * f * (1 - r) - 66 * sin(PI * (f + r))
+            star(tx, ty, 5 - j * 0.6, j % 2 ? gold : milk)
+          }
           if (age >= 12)
             for (let i = 0; i < 10; i++)
               star(
@@ -294,10 +326,10 @@ export function renderer(canvas) {
                 i % 2 ? milk : gold,
               )
         }
-        companion(ax, ay, true)
+        companion(ax, ay, true, age >= 12, true)
       } else {
         const u = f * f * (3 - 2 * f)
-        companion(x + (px - x) * u, y + (py - y) * u - 70 * sin(f * PI), true)
+        companion(x + (px - x) * u, y + (py - y) * u - 70 * sin(f * PI), true, f < 0.88)
       }
       if (f < 1 && motion)
         for (let j = 0; j < 20; j++)
@@ -364,34 +396,36 @@ export function renderer(canvas) {
     }
     g.restore()
   }
-  function companion(x, y, free) {
+  // Per-frame neck registration keeps the body centered through a wingbeat.
+  function companion(x, y, free, reverse = false, diving = false, beat = clock) {
     g.save()
     g.translate(x, y)
-    if (free) {
-      g.scale(-1, 1)
-      const flap = sin(clock * 23)
-      g.rotate(0.16 * flap)
-      g.save()
-      g.rotate(-0.4 + flap * 0.78)
-      path('#ed9728', [0, 2, 26, -12, 20, -3, 26, -5, 16, 6, 3, 10])
-      path('#ffe6a0', [2, 0, 25, -11, 13, 0])
-      g.restore()
-    }
-    if (atlas.naturalWidth) g.drawImage(atlas, 0, 385, 379, 380, -24, -22, 47, 47)
+    if (reverse || !free) g.scale(-1, 1)
+    if (free) g.rotate(0.14 * sin(beat * 6) + (diving ? 0.25 : 0))
+    if (bird.naturalWidth) {
+      const frame = free ? (diving ? 1 : [0, 0, 1, 2, 2, 1, 1, 1][Math.floor(beat * 24) % 8]) : 3
+      const [cx, cy, size] = [
+        [0.61, 0.59, 64],
+        [0.66, 0.53, 68],
+        [0.64, 0.387, 64],
+        [0.56, 0.48, 53],
+      ][frame]
+      g.drawImage(
+        bird,
+        (frame % 2) * 384 + 2,
+        Math.floor(frame / 2) * 384 + 2,
+        380,
+        380,
+        -cx * size,
+        -cy * size,
+        size,
+        size,
+      )
+    } else if (atlas.naturalWidth) g.drawImage(atlas, 0, 385, 379, 380, -24, -22, 47, 47)
     else oval(gold, 0, 0, 13)
     g.restore()
   }
-  function atmosphere(s, motion) {
-    const eclipse =
-      s.map.version < 3
-        ? 0
-        : Math.min(1, Math.max(0, (s.t - 705) / 140)) *
-          (s.armor ? 1 : Math.max(0, 1 - Math.max(0, s.t - s.strike - 10) / 50))
-    const dark = Math.min(0.22, s.t / 3500) + eclipse * 0.4
-    g.save()
-    g.globalAlpha = dark
-    rect(fade(0, 0, 632, '#021824', '#123339'), 0, -300, w, h + 600)
-    g.restore()
+  function atmosphere(s, motion, eclipse) {
     for (let i = 0; i < 5; i++) {
       const v = w + 150 - ((s.x * 0.25 + 170 * i) % (w + 260)),
         y = 244 + sin(i * 56) * 46
@@ -404,7 +438,7 @@ export function renderer(canvas) {
     }
     if (eclipse > 0 && motion) {
       g.save()
-      g.globalAlpha = eclipse * 0.36
+      g.globalAlpha = eclipse * 0.4
       for (let i = 0; i < 65; i++) {
         const x = w + 70 - ((i * 173 + clock * (384 + i)) % (w + 100)),
           y = ((i * 63 + clock * (688 + i)) % 700) - 45
@@ -427,12 +461,14 @@ export function renderer(canvas) {
   }
   function burst(s, event) {
     const big = event === 'hurt' || event === 'smash' || event === 'ring'
+    const origin =
+      event === 'smash' ? s.map.items[s.contact] : event === 'assist' ? s.map.items[s.quarry] : s
     for (let j = 0; j < (big ? 26 : 8); j++) {
       const a = Math.random() * tau,
         v = Math.random() * 220
       sparks.push({
-        x: s.x,
-        y: s.y,
+        x: origin.x,
+        y: origin.y,
         vx: cos(a) * v,
         vy: sin(a) * v,
         t: 0.22 + Math.random() * 0.22,
@@ -446,25 +482,34 @@ export function renderer(canvas) {
     g.save()
     const offset = (h - 750) / 2
     g.translate(0, offset)
-    scroll = s.x - Math.min(w * 0.278, 300)
+    const strike = s.t - s.strike
+    const strikeZoom = motion ? Math.max(0, 1 - strike / 26) ** 2 : 0
+    scroll = s.x - Math.min(w * 0.303, 300)
+    const weights = light(s)
+    world.back(s, w, h, clock, scroll, motion, weights)
     const focus = target(s)
-    atmosphere(s, motion)
-    waterfront(s, motion)
+    atmosphere(s, motion, weights[2])
+    if (strikeZoom) {
+      const zoom = 1 + 0.11 * strikeZoom
+      g.translate((1 - zoom) * (s.x - scroll), (1 - zoom) * s.y)
+      g.scale(zoom, zoom)
+    }
     const rig = pose(s, motion, clock)
     const wave = attack(s)
     const intro = motion ? Math.max(0, 1 - s.t / 23) ** 2 : 0
-    const heroScale = 1.12 + intro * 1.2
+    const heroScale = 1.28 + intro * 1.28
     const heroX = s.x - scroll + intro * (w * 0.46 - (s.x - scroll))
     const heroY = s.y - intro * 12
     if (intro) {
-      const edge = heroX + 38 * heroScale,
-        floor = heroY + heroScale * 36
+      const edge = heroX + 39 * heroScale,
+        floor = heroY + heroScale * 36 + (1 - intro) * 37
       g.save()
-      g.globalAlpha = Math.min(1, intro * 2)
-      path(ink, [0, floor, edge, floor, edge - 9, floor + 34, 0, floor + 112])
-      path('#704633', [0, floor, edge, floor, edge - 5, floor + 18, 0, floor + 42])
-      path('#d18d41', [0, floor, edge, floor, edge - 1, floor + 3, 0, floor + 6])
-      for (let j = 0; j < 6; j++) oval('#281e19', edge - j * 45 - 15, floor + 10 + j, 3)
+      g.globalAlpha = Math.min(1, intro * 3)
+      world.prop(2, edge - 205, floor + 131, 450)
+      path(ink, [0, floor, edge, floor, edge - 7, floor + 19, 0, floor + 32])
+      path('#865633', [0, floor, edge, floor, edge - 2, floor + 7, 0, floor + 14])
+      path('#ffd89a', [0, floor, edge, floor, edge - 1, floor + 2, 0, floor + 4])
+      for (let j = 0; j < 6; j++) oval('#281e19', edge - j * 45 - 15, floor + 6 + j * 0.5, 2)
       g.restore()
     }
     if (motion) {
@@ -482,15 +527,7 @@ export function renderer(canvas) {
     if (s.hook >= 0) {
       const a = s.map.hooks[s.hook],
         c = ready(s) ? gold : mint
-      const handX = heroX + scroll + rig.key[2] * heroScale,
-        handY = heroY + rig.key[3] * heroScale
-      path(ink, [a.x - scroll, a.y, handX - scroll, handY], 6)
-      path(c, [a.x - scroll, a.y, handX - scroll, handY], 3)
-      if (motion)
-        for (let i = 0; i < 5; i++) {
-          const f = (i / 5 + clock * 2) % 1
-          oval(milk, a.x - scroll + (handX - a.x) * f, a.y + (handY - a.y) * f, 2)
-        }
+      tether(s, heroX + rig.key[2] * heroScale, heroY + rig.key[3] * heroScale, a, c, motion)
     }
     for (const a of s.map.hooks) {
       const x = a.x - scroll
@@ -529,7 +566,8 @@ export function renderer(canvas) {
       if (x > 0 && x < w) {
         g.save()
         g.translate(x, y)
-        g.globalAlpha = 0.53
+        g.scale(1.28, 1.28)
+        g.globalAlpha = 0.46
         cat(ghost, mint, motion)
         g.restore()
         label(friend, x, y - 46, 15, mint)
@@ -561,7 +599,7 @@ export function renderer(canvas) {
     g.save()
     g.translate(heroX, heroY)
     g.scale(heroScale, heroScale)
-    if (s.guard && motion && s.t - s.wounded > 12 && s.t % 8 < 3) g.globalAlpha = 0.55
+    if (s.guard && motion && s.t - s.wounded > 12) g.globalAlpha = 0.8 + 0.2 * cos(clock * 25)
     if (motion && (s.dash || s.flip)) {
       const age = s.t - s.fired
       const turn = s.flip ? 22 - s.flip : age
@@ -591,8 +629,26 @@ export function renderer(canvas) {
         g.restore()
       }
     }
-    cat(s, color, motion, rig)
+    litCat(s, color, motion, rig, weights[2])
     g.restore()
+    if (motion && s.t - s.punched < 15) {
+      const o = s.map.items[s.contact],
+        f = (s.t - s.punched) / 15
+      const x = o.x - scroll,
+        y = o.y
+      world.halo(x, y, 66 * (1 - f))
+      for (let i = 0; i < 10; i++) {
+        const a = i * 2.4,
+          r = 10 + f * (57 + 29 * sin(i * 16))
+        g.save()
+        g.translate(x + cos(a) * r, y + sin(a) * r + 34 * f * f)
+        g.rotate(a + f * 5)
+        g.scale(1 - f, 1 - f)
+        path(ink, [-7, 2, 23, -8, 4, 5])
+        path(i % 2 ? hot : gold, [-6, 1, 20, -7, 4, 3])
+        g.restore()
+      }
+    }
     if (diveWindow(s)) {
       const x2 = s.map.hooks[s.hook].x + 20 - scroll
       for (let i = 1; i <= 6; i++) {
@@ -602,8 +658,8 @@ export function renderer(canvas) {
     }
     if (s.hook >= 0 && ready(s) && !wave) {
       const remain = (54 + s.map.hooks[s.hook].x - s.x) / 90
-      ring(gold, x, s.y, 60, 3, -PI / 2, -PI / 2 + tau * remain)
-      if (Math.abs(remain - 0.5) < 0.14) ring(milk, x, s.y, 64, 2)
+      ring(gold, x, s.y, 66, 2.5, -PI / 2, -PI / 2 + tau * remain)
+      if (Math.abs(remain - 0.5) < 0.14) ring(milk, x, s.y, 70, 1.7)
     }
     if (motion)
       for (let i = sparks.length - 1; i >= 0; i--) {
@@ -620,6 +676,49 @@ export function renderer(canvas) {
   }
   return {
     draw,
+    ending(surface, tint, time, saved) {
+      const primary = g
+      g = surface.getContext('2d')
+      g.save()
+      try {
+        g.clearRect(0, 0, surface.width, surface.height)
+        g.scale(2, 2)
+        g.lineCap = g.lineJoin = 'round'
+        const r = landing(time, saved)
+        path('#15202a', [0, 112, 57, 110, 75, 106, 255, 106, 278, 112, 330, 114, 330, 116, 0, 116])
+        path('#af7342', [70, 106, 257, 106, 269, 110, 62, 110])
+        path('#ffdd94', [69, 106, 254, 106], 1.6)
+        oval('#0f0a1990', r.x, 107, 39, 3)
+        g.save()
+        g.translate(r.x, r.y)
+        litCat({ x: 0, y: 0, t: 0, vy: 0 }, tint, true, r, saved ? 0 : 1)
+        g.restore()
+        const dust = (time - 0.21) * 2.8
+        if (dust > 0 && dust < 1) {
+          g.globalAlpha = 1 - dust
+          for (let i = 0; i < 16; i++)
+            oval(
+              i % 2 ? gold : milk,
+              r.x + (i % 2 ? -1 : 1) * (14 + 5 * i * dust),
+              105 - (8 + i) * sin(dust * PI),
+              1 + (i % 3),
+              0.8,
+            )
+          g.globalAlpha = 1
+        }
+        if (saved) {
+          const u = Math.min(1, Math.max(0, (time - 0.26) / 0.68))
+          const bx = r.x + r.key[2] + 152 * (1 - u) ** 2
+          const by = r.y + r.key[3] - 17 - 37 * (1 - u) - 20 * sin(u * PI)
+          companion(bx, by, u < 1, true, false, time)
+          const shine = (time - 0.94) * 1.4
+          if (shine > 0 && shine < 1) star(bx + 20, by - 10 - shine * 13, 6 * sin(PI * shine), milk)
+        }
+      } finally {
+        g.restore()
+        g = primary
+      }
+    },
     portrait(surface, tint, t) {
       const primary = g
       g = surface.getContext('2d')
@@ -642,6 +741,7 @@ export function renderer(canvas) {
     size,
     burst,
     reset() {
+      clock = 0
       sparks.length = trail.length = 0
     },
   }
