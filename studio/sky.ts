@@ -224,7 +224,7 @@ function hud() {
         : s.dive
           ? 'Dive!'
           : s.flip
-            ? 'RING +850'
+            ? 'Catch the next hook'
             : ready(s)
               ? pref.toggle
                 ? 'TAP NOW'

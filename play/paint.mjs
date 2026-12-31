@@ -309,7 +309,7 @@ export function renderer(canvas) {
   function portal(s, a) {
     const x = a.x + 20 - scroll,
       y = 525
-    if (x < -48 || x > w + 48 || (s.used >= a.i && !s.dive)) return
+    if (x < -48 || x > w + 48) return
     g.save()
     g.translate(x, y)
     const on = s.dive && a.i === s.used
@@ -506,7 +506,6 @@ export function renderer(canvas) {
     for (const a of s.map.hooks) {
       const x = a.x - scroll
       if (x < -30 || x > w + 30 || (a.i <= s.used && a.i !== s.hook)) continue
-      if (fork(s, a.i)) portal(s, a)
       beacon(
         x,
         a.y,
@@ -528,6 +527,11 @@ export function renderer(canvas) {
       path(gold, [x, y - 10, x + 7, y, x, y + 10, x - 7, y])
       path('#fffadc', [x, y - 10, x, y + 3, x - 7, y])
     })
+    // The beacon retires on release. Its target must remain until landing.
+    for (const a of s.map.hooks) {
+      const flying = s.dive && s.used === a.i
+      if (flying || (fork(s, a.i) && (s.hook === a.i || s.used < a.i))) portal(s, a)
+    }
     if (ghost && !ghost.ended) {
       const x = ghost.x - scroll,
         y = ghost.y

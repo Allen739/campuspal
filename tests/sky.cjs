@@ -99,6 +99,32 @@ const base = 'https://allen739.github.io/campuspal/play/'
     assert.equal(await q.locator('#hp').textContent(), '∞')
     await p.close()
     await q.close()
+    const dive = await page(base)
+    await click(dive, 'daily')
+    const ring = await dive.evaluate(() => {
+      const proto = CanvasRenderingContext2D.prototype
+      const draw = proto.fillText
+      let visible = false
+      proto.fillText = function (text, ...args) {
+        if (text === '+850') visible = true
+        return draw.call(this, text, ...args)
+      }
+      for (let i = 0; i < 860; i++) {
+        visible = false
+        window.drive(1)
+        if (document.getElementById('tip')?.classList.contains('dive')) break
+      }
+      const hooked = visible
+      window.drive(8)
+      visible = false
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' }))
+      window.advance()
+      const airborne = visible
+      for (let i = 0; i < 32; i++) window.advance()
+      return [hooked, airborne, document.getElementById('banner').textContent]
+    })
+    assert.deepEqual(ring, [true, true, 'RING +850'])
+    await dive.close()
     const live = await page(base, false)
     await live.tap('[data-a=play]')
     const cdp = await live.context().newCDPSession(live)
