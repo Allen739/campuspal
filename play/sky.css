@@ -606,3 +606,25 @@ input {
     transition: none !important;
   }
 }
+
+#curtain {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: url(storm.webp) 66% 60% / cover;
+  mask-image: linear-gradient(90deg, transparent, black 14% 86%, transparent);
+  pointer-events: none;
+}
+#curtain.saved {
+  background-image: url(lagoon.webp);
+  background-position: center 70%;
+}
+@media (max-height: 720px) {
+  section:has(#curtain) {
+    gap: 7px;
+  }
+  #curtain {
+    width: min(100%, 75vh);
+    justify-self: center;
+  }
+}
