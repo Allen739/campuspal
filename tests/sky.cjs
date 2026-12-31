@@ -33,7 +33,7 @@ const base = 'https://allen739.github.io/campuspal/play/'
         window.drive = (count) => {
           for (let i = 0; i < count && document.getElementById('tip'); i++) {
             const tip = document.getElementById('tip').textContent
-            const pressing = !tip.includes('RELEASE')
+            const pressing = !tip.includes('RELEASE') && tip !== 'STAY FREE'
             if (pressing !== !!window.held) {
               window.dispatchEvent(
                 new KeyboardEvent(pressing ? 'keydown' : 'keyup', { code: 'Space' }),

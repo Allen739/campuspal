@@ -5,7 +5,7 @@ export const AMBUSH = 24 * 60,
   HZ = 60,
   END = 36 * HZ,
   ground = 625
-export function course(seed, version = 2) {
+export function course(seed, version = 3) {
   if (!Number.isInteger(seed) || seed < 1 || seed > 0xffffffff) throw Error('Invalid seed')
   let n = seed
   function rnd() {
@@ -16,6 +16,7 @@ export function course(seed, version = 2) {
     items = []
   for (let x = 135, i = 0; x < 14500; i++, x += 168 + Math.floor(rnd() * 52)) {
     let y = 128 + Math.floor(54 * rnd())
+    if (version >= 3) y += Math.round(27 * Math.sin(i * 1.59))
     hooks.push({ x, y, i })
     let belt = i < 2 ? 348 : 300 + Math.floor(rnd() * 188)
     for (let k = -1; k <= 1; k++)
@@ -32,7 +33,17 @@ export function start(map) {
     dive: 0,
     rings: 0,
     flip: 0,
+    sortie: -100,
+    quarry: -1,
+    assists: 0,
     strike: -100,
+    caught: -100,
+    fired: -100,
+    bull: false,
+    wounded: -100,
+    punched: -100,
+    failed: -100,
+    changed: -100,
     x: 0,
     y: 403,
     vx: 177,
@@ -71,7 +82,13 @@ export function ready(s) {
 // Pink is an optional early exit on marked hooks. The lower ring is
 // part of the physics course, not a separate cutscene or score roll.
 export function fork(s, i) {
-  return s.map.version === 2 && i >= 9 && i % 6 === 3 && s.t < AMBUSH - 60
+  return (
+    s.map.version >= 2 &&
+    i >= 9 &&
+    i % 6 === 3 &&
+    s.t < AMBUSH - 60 &&
+    (s.map.version < 3 || !attack(s))
+  )
 }
 export function diveWindow(s) {
   if (!fork(s, s.hook)) return false
@@ -95,10 +112,27 @@ function release(s, auto) {
     s.best = Math.max(s.streak, s.best)
     s.perfect++
     const bullseye = Math.abs(s.x - s.map.hooks[s.hook].x - 9) <= 12
+    s.fired = s.t
+    s.bull = bullseye
+    if (
+      bullseye &&
+      !s.armor &&
+      s.map.version >= 3 &&
+      s.t - s.sortie >= 26 &&
+      s.t - s.strike >= 34
+    ) {
+      const id = s.map.items.findIndex(
+        (o, i) => o.drone && !s.hit.has(i) && o.x - s.x >= 70 && o.x - s.x <= 360,
+      )
+      if (id >= 0) {
+        s.sortie = s.t
+        s.quarry = id
+      }
+    }
     if (bullseye) s.score += 75
     s.score += 50 * Math.min(5, s.streak)
     s.events.push(bullseye ? 'bullseye' : 'dash')
-    if (s.t >= AMBUSH && s.armor > 0) {
+    if (s.map.version < 3 && s.t >= AMBUSH && s.armor > 0) {
       s.strike = s.t
       s.armor--
       if (!s.armor) s.score += 1500
@@ -113,6 +147,7 @@ function release(s, auto) {
 }
 function hurt(s) {
   if (s.guard > 0) return
+  s.wounded = s.t
   s.hp--
   s.streak = 0
   s.guard = 82
@@ -121,22 +156,62 @@ function hurt(s) {
   s.events.push('hurt')
   if (s.hp <= 0) s.ended = true
 }
+// The guard targets the line (cut) or the open air (brace).
+// Five attempts, four locks. Check the last fifth of a second.
+const volleys = [900, 1188, 1476, 1764, 2040]
+export function attack(s) {
+  if (s.map.version < 3 || !s.armor) return null
+  for (let i = 0; i < volleys.length; i++) {
+    const left = volleys[i] - s.t
+    if (left < 0) continue
+    if (left > 96) return null
+    const brace = i === 1 || (i === 2 && !!(s.map.seed & 1)) || (i === 3 && !(s.map.seed & 1))
+    return { left, brace, charged: s.held === brace && s.t - s.changed >= 12 }
+  }
+  return null
+}
+function counter(s, wave) {
+  if (!wave.charged) {
+    s.failed = s.t
+    s.guard = 0
+    hurt(s)
+    s.vy = -260
+    return
+  }
+  s.strike = s.t
+  s.armor--
+  s.score += s.armor ? 300 : 1500
+  s.events.push(s.armor ? 'strike' : 'rescue')
+  s.vx = 335
+  s.vy = -320
+  s.dash = 32
+  s.hook = -1
+  s.fired = s.t
+  s.bull = true
+}
 export function tick(s, down) {
   if (s.ended) return
   s.events.length = 0
   if (s.held !== down) {
     s.moves.push(s.t)
     s.held = down
+    s.changed = s.t
     if (!down && s.hook >= 0) release(s, false)
   }
-  if (down && s.hook < 0 && !s.dive && s.flip < 10) {
+  const canCatch =
+    s.map.version < 3 ? s.flip < 10 : !s.flip && s.t - s.fired >= 11 && s.t - s.strike >= 22
+  if (down && s.hook < 0 && !s.dive && canCatch) {
     const a = target(s)
     if (a) {
+      s.caught = s.t
       s.used = s.hook = a.i
       s.rope = Math.hypot(a.x - s.x, a.y - s.y)
       s.events.push('hook')
     }
   }
+  const wave = attack(s)
+  if (wave?.left === 0) counter(s, wave)
+  const focus = wave && wave.left <= 42
   const base = 168 + (76 * s.t) / END
   s.vx += (base - s.vx) * 0.029
   s.vy = Math.min(490, s.vy + 12.4)
@@ -178,6 +253,11 @@ export function tick(s, down) {
     s.y = 194
     s.vy = Math.max(0, s.vy)
   }
+  // When the line is electrified a correct cut must not cost a heart.
+  if ((focus || (wave && !wave.brace && !down)) && s.y > 525) {
+    s.y = 525
+    s.vy = Math.min(s.vy, 0)
+  }
   if (s.y >= ground - 18) {
     hurt(s)
     s.y = ground - 19
@@ -186,18 +266,27 @@ export function tick(s, down) {
     s.events.push('bounce')
   }
   const items = s.map.items
+  if (s.quarry >= 0 && s.t - s.sortie === 11) {
+    s.hit.add(s.quarry)
+    s.assists++
+    s.score += 500
+    s.events.push('assist')
+  }
   for (let i = 0; i < items.length; i++) {
     const o = items[i],
       dx = o.x - s.x
     if (dx > 90) break
+    if (i === s.quarry) continue
     if (dx < -90 || s.hit.has(i)) continue
     const dy = o.y - s.y
     const radius = o.drone ? (s.dash ? 78 : 32) : s.dash ? 81 : 41
     if (dx * dx + dy * dy > radius * radius) continue
     s.hit.add(i)
     if (o.drone) {
+      if (focus && !s.dash) continue
       if (s.dash) {
         s.score += 240
+        s.punched = s.t
         s.kills++
         s.events.push('smash')
       } else hurt(s)
@@ -237,7 +326,7 @@ export function decode(code) {
   const name = decodeURIComponent(raw)
   if (
     rest.length ||
-    !['1', '2'].includes(version) ||
+    !['1', '2', '3'].includes(version) ||
     !/^\d{1,10}$/.test(id) ||
     !nameOK(name) ||
     !tape ||

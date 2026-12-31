@@ -1,4 +1,5 @@
 import {
+  attack,
   AMBUSH,
   END,
   HZ,
@@ -65,7 +66,7 @@ const btn = (a: string, s: string, ic = '', css = '') =>
 const mini = (a: string, title: string, ic: string) =>
   btn(a, `<span class="sr">${title}</span>`, ic, 'mini')
 const back = btn('home', 'Back', 'back', 'quiet')
-const button = btn('play', 'PLAY', 'play', 'go')
+const button = btn('play', 'Play', 'play', 'go')
 const instructions = () =>
   pref.toggle ? 'Tap to hook · Tap again to release' : 'Hold to hook · Release on gold'
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1
@@ -97,8 +98,9 @@ function home() {
   if (location.hash) history.replaceState(null, '', location.pathname)
   document.body.className = pref.motion ? '' : 'still'
   main.innerHTML = `<header><div>${btn('profile', pref.name, 'star', 'badge')}</div><div>${btn('records', fmt(pref.best), 'cup', 'badge')}${mini('settings', 'Settings', 'gear')}</div></header>
- <div class="branding"><h1>Campus<i>Pal</i></h1><div class="city">DAR ES SALAAM</div></div>
- <button class="hero" data-a="pose" aria-label="Meet Kito and Mango"><span></span><img draggable="false" alt="" src="kito.webp"></button>
+ <div class="branding"><h1><img src="wordmark.svg" alt="CampusPal"></h1><div class="city">Dar es Salaam</div></div>
+ <button class="hero" data-a="pose" aria-label="Meet Kito and Mango"><span>Story</span></button>
+ <div class="cinders" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 19) % 99}%;animation-delay:-${i * 1.7}s;animation-duration:${4 + (i % 5)}s"></i>`).join('')}</div>
  <footer>${button}<nav>${btn('daily', 'Daily', 'calendar')}${btn('style', 'Style', 'shirt')}${btn('records', 'Medals', 'medal')}${btn('modes', 'Arcade', 'map')}</nav></footer>`
 }
 function settings() {
@@ -115,7 +117,7 @@ function settings() {
 function story() {
   panel(
     'Kito & Mango',
-    '<p>Above Dar es Salaam, a flying guard has trapped your pal Mango. You have 36 seconds to get him home.</p><p>Hook a beacon, then release when it turns gold. Your dash breaks drones. On pink, release early to dive for an 850-point ring. Four golden releases break the guard’s shield in the final 12 seconds.</p>' +
+    '<p>Above Dar es Salaam, a flying guard has trapped your pal Mango. You have 36 seconds to get him home.</p><p>Hook a beacon, then release when it turns gold. Your dash breaks drones. On pink, release early to dive for an 850-point ring. When the guard fires, watch the closing ring around Kito. Cut the line on red. Hold on blue. Keep that pose until impact. Return four shots to free Mango. Then hit the white sweet spot to send him after a drone.</p>' +
       btn('play', 'Fly', 'play', 'primary') +
       btn('practice', 'Try training') +
       back,
@@ -213,6 +215,32 @@ function hud() {
         ? `${s.streak} PERFECT  ·  ×${Math.min(5, s.streak)}`
         : '',
   )
+  const wave = attack(s)
+  if (wave && wave.left <= 42) {
+    const tip =
+      s.held === wave.brace
+        ? wave.brace
+          ? 'KEEP HOLDING'
+          : 'STAY FREE'
+        : wave.brace
+          ? pref.toggle
+            ? 'TAP TO HOLD'
+            : 'HOLD TO BLOCK'
+          : pref.toggle
+            ? 'TAP TO CUT'
+            : 'RELEASE TO CUT'
+    set('tip', tip)
+    $('tip').className = wave.brace ? 'block' : 'cut'
+    set(
+      'help',
+      wave.charged
+        ? 'Stay like this until impact'
+        : wave.brace
+          ? 'Brace against the blast'
+          : 'The line is live! Let go',
+    )
+    return
+  }
   set(
     'tip',
     !started
@@ -241,17 +269,25 @@ function hud() {
     'help',
     !started
       ? 'Save Mango from the guard · 36 seconds'
-      : diveWindow(s)
-        ? 'Pink for the ring · wait for gold to dash'
-        : s.armor === 0
-          ? 'Mango is free!  +1,500'
-          : s.t >= AMBUSH - 60
-            ? 'Break the shield with four perfect launches'
-            : s.t < 430
-              ? 'Dodge red drones or hit them during a dash'
-              : s.t < 795
-                ? 'Release on the white ring for 75 extra points'
-                : `${s.shards} shards  ·  ${s.kills} drones`,
+      : wave
+        ? wave.brace
+          ? 'Blue blast · hold when the ring closes'
+          : 'Red surge · cut when the ring closes'
+        : diveWindow(s)
+          ? 'Pink for the ring · wait for gold to dash'
+          : s.armor === 0
+            ? s.map.version >= 3
+              ? 'Bullseye sends Mango after a drone · +500'
+              : 'Mango is free!  +1,500'
+            : s.map.version >= 3 && s.t > 795
+              ? `${4 - s.armor} / 4 returned   ·   Red cut   ·   Blue hold`
+              : s.t >= AMBUSH - 60
+                ? 'Break the shield with four perfect launches'
+                : s.t < 430
+                  ? 'Dodge red drones or hit them during a dash'
+                  : s.t < 795
+                    ? 'Release on the white ring for 75 extra points'
+                    : `${s.shards} shards  ·  ${s.kills} drones`,
   )
   $('tip').className = diveWindow(s) ? 'dive' : ready(s) ? 'lit' : ''
 }
@@ -284,24 +320,32 @@ function effects() {
     }
     if (e === 'strike' || e === 'rescue') {
       fx(e === 'rescue' ? 'win' : 'double')
-      $('banner').textContent = e === 'rescue' ? 'MANGO SAVED!' : 'SHIELD HIT'
-      continue
-    }
-    fx(e === 'hurt' ? 'crash' : e === 'smash' ? 'star' : 'double')
+      freeze = pref.motion ? (e === 'rescue' ? 0.098 : 0.065) : 0
+    } else fx(e === 'hurt' ? 'crash' : e === 'smash' ? 'star' : 'double')
     if (e === 'hurt' || e === 'smash' || e === 'ring') freeze = pref.motion ? 0.052 : 0
     const el = $('banner')
     el.textContent =
-      e === 'ring'
-        ? 'RING +850'
-        : e === 'miss'
-          ? 'MISSED!'
-          : e === 'hurt'
-            ? 'HIT!'
-            : e === 'smash'
-              ? 'SMASH +240'
-              : e === 'bullseye'
-                ? 'BULLSEYE +' + (75 + 50 * Math.min(5, s.streak))
-                : 'PERFECT +' + 50 * Math.min(5, s.streak)
+      e === 'assist'
+        ? 'MANGO +500'
+        : e === 'strike'
+          ? s.map.version >= 3
+            ? 'RETURN +300'
+            : 'SHIELD HIT'
+          : e === 'rescue'
+            ? 'MANGO SAVED!'
+            : e === 'ring'
+              ? 'RING +850'
+              : e === 'miss'
+                ? 'MISSED!'
+                : e === 'hurt'
+                  ? s.failed === s.t - 1
+                    ? 'GUARD HIT!'
+                    : 'HIT!'
+                  : e === 'smash'
+                    ? 'SMASH +240'
+                    : e === 'bullseye'
+                      ? 'BULLSEYE +' + (75 + 50 * Math.min(5, s.streak))
+                      : 'PERFECT +' + 50 * Math.min(5, s.streak)
     el.getAnimations().forEach((a) => a.cancel())
     el.animate(
       [
@@ -309,7 +353,7 @@ function effects() {
         { opacity: 1, offset: 0.56 },
         { opacity: 0 },
       ],
-      { duration: 420, fill: 'forwards' },
+      { duration: e === 'rescue' ? 960 : 420, fill: 'forwards' },
     )
   }
 }
@@ -396,8 +440,8 @@ function finish() {
     title,
     `<div class="finish"><i class="expression ${s.hp && !s.armor ? 'happy' : 'oops'}"></i><h3>${fmt(score)}</h3></div>
  <p>${rival ? `${rival.name} scored ${fmt(rival.score)}` : practice ? 'Practice score' : record ? 'New personal best' : 'Best ' + fmt(pref.best)}</p>
- <div class="stat">${icon('star')}${s.shards} shards · ${s.kills} drones · ${s.rings} rings</div>
- <p>${gained.length ? 'Unlocked · ' + gained.join(', ') : s.perfect === 0 ? 'Release as the hook turns gold to launch a dash.' : s.hp ? (s.armor ? 'Land four perfect launches in the last 12 seconds to rescue Mango.' : 'Send your ghost. Who can beat it?') : 'Chain gold releases to fly through red drones.'}</p>
+ <div class="stat">${icon('star')}${s.shards} shards · ${s.kills} drones · ${s.rings} rings${s.assists ? ' · ' + s.assists + ' assists' : ''}</div>
+ <p>${gained.length ? 'Unlocked · ' + gained.join(', ') : s.perfect === 0 ? 'Release as the hook turns gold to launch a dash.' : s.hp ? (s.armor ? (s.map.version >= 3 ? 'Red means cut. Blue means hold. Stay there until impact to return four shots.' : 'Land four perfect launches in the last 12 seconds to rescue Mango.') : 'Send your ghost. Who can beat it?') : 'Chain gold releases to fly through red drones.'}</p>
  ${btn('again', 'Run again', 'play', 'primary')}${practice ? '' : btn('share', 'Challenge a friend', 'share') + btn('pass', 'Pass the phone', 'play')}${back}`,
   )
 }

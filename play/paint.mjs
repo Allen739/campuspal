@@ -1,13 +1,18 @@
-import { AMBUSH, diveWindow, fork, ground, ready, target } from './flight.mjs'
+import { pose, drawKito } from './rig.mjs'
+import { attack, AMBUSH, diveWindow, fork, ground, ready, target } from './flight.mjs'
 const { sin, cos, PI } = Math,
   tau = PI * 2
-const ink = '#110f25',
+const ink = '#07151c',
   milk = '#fff8df',
-  gold = '#ffcc36',
-  mint = '#50fff4',
-  hot = '#ff264b'
-export const colors = ['#ff2349', '#35fdd0', '#bf86ff', '#ffbe18', '#d9f6ff']
+  gold = '#ffc465',
+  mint = '#57e6d9',
+  hot = '#ff503b'
+export const colors = ['#dd2b21', '#35fdd0', '#bf86ff', '#ffbe18', '#d9f6ff']
 export function renderer(canvas) {
+  const gear = new Image()
+  gear.src = 'gear.webp'
+  const atlas = new Image()
+  atlas.src = 'warden.webp'
   const faces = new Image()
   faces.src = 'faces.webp'
   let g = canvas.getContext('2d')
@@ -54,7 +59,7 @@ export function renderer(canvas) {
     return v
   }
   function label(str, x, y, size, c = milk) {
-    g.font = 'italic ' + size + 'px Pop, sans-serif'
+    g.font = 'bold ' + size + 'px Georgia, serif'
     g.textAlign = 'center'
     g.lineWidth = 5
     g.strokeStyle = ink
@@ -82,100 +87,8 @@ export function renderer(canvas) {
       y - r * 0.24,
     ])
   }
-  function arm(x, y, ex, ey, c) {
-    path(ink, [x, y, ex, ey], 13)
-    path(c, [x, y, ex, ey], 9)
-    oval(ink, ex, ey, 7)
-    oval('#443a67', ex - 1, ey - 2, 4)
-  }
-  function cat(s, tint, motion) {
-    const t = s.t ? s.t / 60 : clock,
-      dx = s.hook < 0 ? 26 : s.map.hooks[s.hook].x - s.x
-    const grip = s.hook >= 0,
-      dash = s.dash > 0
-    const pitch = Math.atan2(s.vy, s.vx) * 0.43
-    g.save()
-    const twist = motion && s.flip && s.hook < 0 ? tau * (1 - s.flip / 22) : 0
-    g.rotate(pitch + (dash ? -0.25 : 0) + twist)
-    // Scarf ribbon and tail are separate articulated curves.
-    const top = [],
-      base = []
-    for (let j = 0; j <= 18; j++) {
-      const k = j / 18,
-        xx = -9 - k * (dash ? 104 : 72),
-        yy = 3 + sin(k * 7 - t * 14) * k * 10 + sin(k * 3 + t * 8) * 4 - 13 * k
-      top.push(xx, yy)
-      base.unshift(xx, yy + 11 - 8 * k)
-    }
-    path(ink, top.concat(base), 3)
-    path(tint, top.concat(base))
-    path(milk, top, 1)
-    g.beginPath()
-    g.moveTo(-6, 13)
-    g.bezierCurveTo(-37, 19, -41, 39, -57, 17 + 13 * sin(t * 8))
-    g.strokeStyle = ink
-    g.lineWidth = 7
-    g.stroke()
-    g.strokeStyle = '#57507b'
-    g.lineWidth = 2
-    g.stroke()
-    for (const d of [-1, 1]) {
-      const f = d * (grip ? 1 : sin(t * 11)),
-        legX = -9 + f * 12 - (dash ? 14 : 0) + (s.dive ? d * 9 : 0),
-        legY = 28 + f * 4 - (dash ? 7 : 0)
-      path(ink, [-4, 10, legX - 3, legY - 3, legX, legY], 11)
-      path('#493563', [-6, 10, legX - 4, legY - 5], 5)
-      oval(ink, legX, legY, 12, 7, -0.25)
-      oval('#ff3041', legX, legY - 1, 9, 4, -0.25)
-      path(milk, [legX - 3, legY - 2, legX - 2, legY + 1, legX + 2, legY - 3], 1.5)
-      path(milk, [legX - 8, legY + 5, legX + 9, legY + 1], 2)
-    }
-    arm(-4, 4, -24, 9 + sin(t * 9) * 4, '#373abe')
-    oval(ink, -3, 6, 14, 14)
-    oval(fade(0, -2, 17, '#2ed2ff', '#3021ad'), -4, 6, 13, 13)
-    path(milk, [1, 5, 8, 6, 4, 16, 1, 17])
-    path(ink, [-14, 15, -4, 16, 9, 9], 4)
-    rect(gold, -4, 14, 4, 4)
-    path(gold, [-12, 7, -3, 9, 7, 1, 4, 7, -4, 12])
-    if (grip) arm(4, 4, dx * 0.12 + 18, -30, '#355cf0')
-    else arm(9, 8, dash ? 29 : 18, dash ? 1 : 13, '#364fea')
-    g.save()
-    g.translate(3, -10 + sin(t * 7))
-    g.rotate(-pitch * 0.42)
-    // Select an expression on the head joint without deforming the art.
-    const pose =
-      s.guard > 53 || s.dive ? 2 : s.flip || (s.t - s.strike < 28 && !s.armor) ? 3 : dash ? 1 : 0
-    if (faces.naturalWidth) {
-      g.drawImage(faces, (pose % 2) * 320 + 2, (pose >> 1) * 320 + 2, 316, 316, -27, -38, 54, 54)
-    } else {
-      path(ink, [-19, -6, -20, -27, -3, -17, 8, -17, 20, -25, 18, -5])
-      path('#b73358', [-16, -12, -17, -22, -7, -15, -16, -12])
-      oval(ink, 0, -2, 23, 19)
-      oval(fade(0, -21, 11, '#44375b', '#18142b'), 0, -3, 21, 17)
-      path('#19162e', [-20, -9, 4, -18, -4, -8, 21, -8, 20, 0, -18, 10])
-      ring(gold, 0, -2, 19, 2, 3.6, 5.31)
-      oval(ink, -17, 0, 8, 11)
-      oval(gold, -18, 0, 6, 9)
-      oval('#3c2148', -19, 0, 4, 6)
-      path(mint, [-21, 0, -18, -5, -18, -1, -16, -1, -20, 4, -19, 0])
-      for (const d of [-1, 1]) {
-        const x = 6 + d * 9
-        oval(mint, x, -1, d === 1 ? 3.6 : 5.7, (s.t + 30) % 181 < 4 ? 1 : 6, d * -0.41)
-        oval(ink, x + 1, -1, 1.75, (s.t + 30) % 181 < 4 ? 0.55 : 4)
-        path(ink, [x - d * 6, -3, x + d * 6, -8], 2.5)
-      }
-      path(gold, [5, -19, 11, -20, 6, -15, 10, -16, 2, -9, 5, -14, 1, -13])
-      path(milk, [4, 7, 11, 6, 8, 10])
-      path('#ffcc83', [-19, -8, -20, -26, -10, -20], 1.5)
-    }
-    g.restore()
-    path(ink, [-14, 0, 5, 5, 16, 1, 10, 9, -5, 10, -17, 6])
-    path(tint, [-16, 0, 8, 6, 15, 2, 9, 8, -8, 7])
-    if (grip) {
-      oval(gold, dx * 0.12 + 18, -30, 5)
-      oval(mint, dx * 0.12 + 18, -30, 3)
-    }
-    g.restore()
+  function cat(s, tint, motion, rig = pose(s, motion)) {
+    drawKito(g, s, tint, motion, rig, faces, gear, { oval, path, ring })
   }
   function size() {
     const d = Math.min(2, devicePixelRatio, Math.sqrt(1640000 / (innerWidth * innerHeight)))
@@ -188,122 +101,51 @@ export function renderer(canvas) {
     g.lineCap = g.lineJoin = 'round'
   }
   size()
-  // Parallax layers are cached once, then tiled with a continuous phase.
-  function towers(layer) {
-    const buffer = document.createElement('canvas')
-    buffer.width = 1800
-    buffer.height = 700
-    const c = buffer.getContext('2d')
-    c.scale(2, 2)
-    for (let i = 0; i < 12; i++) {
-      const y = 55 + Math.floor(45 * (1 + sin(i * 94 + layer)))
-      const x = i * 75
-      c.fillStyle = layer ? '#100f2a' : '#412152'
-      c.fillRect(x, y, 74, 340)
-      c.fillRect(x + 6, y - 13, 32, 20)
-      c.fillRect(x + 29, y - 47, 2, 50)
-      c.fillStyle = '#ff8e79'
-      c.fillRect(x + 29, y - 49, 3, 3)
-      c.fillRect(x, y, 2, 148)
-      for (let j = 0; j < 8; j++)
-        for (let k = 0; k < 6; k++) {
-          c.fillStyle = sin(i * 8 + j + 4 * k) > 0.5 ? (k % 2 ? '#4de3ff' : '#ff9d60') : '#322154'
-          c.fillRect(x + 9 + j * 8, y + 12 + k * 15, 4, 7)
-        }
-    }
-    return buffer
-  }
-  const layers = [towers(0), towers(1)]
-  function city(x) {
-    for (let j = 0; j < 2; j++) {
-      const offset = (((x * (j ? 0.34 : 0.135)) % 900) + 900) % 900
-      for (let k = -offset; k < w; k += 900) g.drawImage(layers[j], k, 488 + j * 52, 900, 350)
-    }
-    rect('#100c24', 0, ground, w, h)
-    for (let k = -(x % 128) - 128; k < w; k += 128) {
-      rect('#2f2048', k, ground, 126, 122)
-      rect('#ed5777', k, ground, 126, 3)
-      rect('#120d28', k, ground + 7, 126, 114)
-      for (let i = 0; i < 5; i++)
-        path('#aa4061', [
-          k + 10 + i * 22,
-          ground + 11,
-          k + i * 22,
-          ground + 24,
-          k + 8 + i * 22,
-          ground + 24,
-          k + 18 + i * 22,
-          ground + 11,
-        ])
-      rect('#474477', k, ground + 30, 118, 2)
-    }
-  }
+  // Sweep past lanterns, wires and the tarred edge of the pier.
   function waterfront(s, motion) {
-    const shift = scroll * 0.46
-    const phase = s.t / 60
-    for (let k = -((shift % 970) + 970) % 970; k < w; k += 970) {
-      const c = '#1d1539'
+    const foot = ground + 17,
+      drift = scroll * 0.69
+    for (let x = -((drift % 683) + 683) % 683; x < w; x += 683) {
+      const y = foot - 66
+      g.beginPath()
+      g.moveTo(x, y)
+      g.quadraticCurveTo(x + 341, y + 104, x + 683, y)
+      g.lineWidth = 2
+      g.strokeStyle = '#13212b'
+      g.stroke()
+      for (let j = 0; j < 14; j++) {
+        const u = j / 14,
+          bulb = y + 208 * u * (1 - u) + 5
+        oval('#f3963e38', x + 683 * u, bulb, 8)
+        oval('#ffcf73', x + 683 * u, bulb, 2, 3.5)
+      }
+      path(ink, [x - 7, foot, x - 4, y - 23, x + 3, y - 23, x + 6, foot])
+      path('#d08447', [x - 5, y - 23, x - 5, foot], 1.5)
+      for (let i = 0; i < 3; i++) rect('#935932', x - 6, y + 5 * i, 12, 2)
       g.save()
-      g.translate(k, 0)
-      // Concrete viaduct and two stay fans framing the harbor.
-      for (const center of [200, 610]) {
-        for (const side of [-1, 1]) {
-          for (let i = 1; i < 8; i++)
-            path('#612b58', [center, 431 + i * 10, center + side * i * 27, 568], 1.4)
-          path(c, [center + side * 14, 607, center + side * 3, 419], 5)
-        }
-        rect('#ff8869', center - 3, 417, 6, 3)
-        if (motion) oval('#ff654866', center, 418, 5 + sin(clock * 5) * 2)
-      }
-      rect(c, 0, 568, 971, 13)
-      for (let n = 0; n < 12; n++) {
-        rect(c, n * 85, 578, 9, 56)
-        rect('#f8b15f', n * 85, 567, 13, 2)
-      }
-      for (const px of [20, 380, 806, 845]) {
-        g.save()
-        g.translate(px, 605)
-        g.scale(px === 845 ? 0.68 : 1, px === 845 ? 0.68 : 1)
-        path(c, [-8, 0, -2, -81, 7, -99, 5, -60, 3, 0])
-        for (let i = -3; i <= 3; i++) {
-          const a = i * 0.55 + (motion ? 0.04 * sin(i + phase * 2) : 0)
-          g.save()
-          g.translate(5, -90)
-          g.rotate(a)
-          path(c, [-2, 1, -10, -22, -7, -42, 2, -54, 0, -32, 4, -35, 4, -25, 8, -27, 6, -14, 2, 1])
-          g.restore()
-        }
-        g.restore()
+      g.translate(x, y - 17)
+      for (let i = 0; i < 16; i++) {
+        let v = motion ? sin(clock * 4 - i * 0.34) * i * 0.42 : 0
+        path(i % 3 ? '#962c26' : '#b83c28', [
+          -i * 4,
+          v,
+          -i * 4 - 5,
+          v + 2,
+          -i * 4 - 4,
+          v + 16 - i * 0.48,
+          -i * 4,
+          v + 17 - i * 0.52,
+        ])
       }
       g.restore()
     }
-    for (let k = -(((shift + phase * 101) % 1470) + 1470) % 1470; k < w; k += 1470) {
-      for (let i = 0; i < 4; i++) {
-        const x = k + i * 105
-        rect(ink, x, 546, 104, 21)
-        rect('#804267', x + 1, 547, 102, 4)
-        for (let j = 0; j < 8; j++)
-          rect((j + i) % 3 ? '#ffc694' : '#c393a0', x + 5 + j * 12, 553, 8, 7)
-        rect('#ff765e', x, 563, 101, 2)
-        if (!i) path('#ffe59f55', [x, 558, x - 56, 565, x, 561])
-      }
-    }
-    // Rooftop spectators react to a running streak.
-    for (let k = -(((scroll * 0.72) % 430) + 430) % 430; k < w; k += 430) {
-      for (let i = 0; i < 7; i++) {
-        const x = k + 12 * i,
-          y =
-            608 +
-            sin(i) * 4 -
-            (motion ? Math.abs(sin(clock * 6 + i * 0.5)) * (s.streak >= 3 ? 10 : 3) : 0)
-        oval(ink, x, y, 5)
-        rect(ink, x - 4, y + 4, 8, 28)
-        path(ink, [x - 7, y - 5, x, y + 11, x + 7, y - 6], 3)
-        rect(i % 2 ? mint : gold, x + 6, y - 12, 2, 8)
-      }
-      rect('#271238', k + 108, 587, 5, 40)
-      path('#ec2357', [k + 109, 588, k + 149, 593, k + 109, 604])
-      star(k + 120, 596, 4, milk)
+    rect(fade(0, foot - 23, foot + 68, '#06192100', '#041016'), 0, foot - 23, w, h)
+    for (let k = -(scroll % 171) - 171; k < w; k += 171) {
+      rect('#0b171d', k, foot, 172, 40)
+      rect('#543b30', k, foot, 169, 4)
+      path('#f0ad61', [k, foot, k + 72, foot - 1, k + 155, foot, k + 23, foot + 2])
+      path('#1a2a2e', [k, foot + 6, k + 167, foot + 6, k + 165, foot + 15, k + 5, foot + 10])
+      for (let j = 0; j < 3; j++) oval('#7c5941', k + 7 + j * 77, foot + 10, 1.6)
     }
   }
   function portal(s, a) {
@@ -330,13 +172,15 @@ export function renderer(canvas) {
   }
 
   function beacon(x, y, active, good, pink) {
-    const c = pink ? '#ff58b3' : good ? gold : active ? mint : '#d1bfff'
-    path('#22113977', [x, -80, x, y], 2)
+    const c = pink ? '#ff58b3' : good ? gold : active ? mint : '#f1d69d'
+    path('#92734d77', [x, -180, x, y], 1.5)
     g.save()
     g.translate(x, y)
     const a = clock * (active ? 4 : 2)
-    oval(ink, 0, 0, 16)
-    ring(c, 0, 0, 13, 3)
+    oval(ink, 0, 0, 17)
+    ring('#8d5d31', 0, 0, 15, 4)
+    ring('#ffde95', 0, 0, 16, 1, PI, 5.9)
+    ring(c, 0, 0, 11, 1.5)
     ring(c, 0, 0, active ? 22 : 19, 2, a, a + 1.85)
     ring(c, 0, 0, active ? 22 : 19, 2, a + PI, a + 5)
     star(0, 0, 7, c)
@@ -344,15 +188,117 @@ export function renderer(canvas) {
     g.restore()
   }
   function guard(s, motion) {
-    const at = s.t - AMBUSH
+    const duel = s.map.version >= 3
+    const at = s.t - (duel ? 804 : AMBUSH)
     if (at < -70) return
-    const x = w * 0.744 + Math.max(0, -at) * 2.28,
-      y = 271 + sin(clock * 2.9) * 24
+    const wave = attack(s)
+    const impact = s.t - s.strike
+    const heave = motion ? Math.max(0, 1 - impact / 30) : 0
+    const x = Math.min(w * 0.712, s.x - scroll + 310) + Math.max(0, -at) * 5 + heave * heave * 58,
+      y =
+        255 +
+        sin(clock * 2.9) * 22 -
+        heave * 47 +
+        (wave && motion ? Math.min(25, wave.left * 0.5) : 0)
+    const bx = s.x - scroll,
+      by = s.y
+    if (wave) {
+      const c = wave.brace ? mint : '#ff395c'
+      const f = 1 - wave.left / 96
+      g.save()
+      g.translate(x, y)
+      g.rotate(Math.atan2(by - y, bx - x))
+      const len = Math.hypot(by - y, bx - x)
+      path(ink, [0, 0, len, 0], 4)
+      g.setLineDash([10, 5])
+      g.lineDashOffset = motion ? -clock * 72 : 0
+      path(c, [0, 0, len, 0], 3)
+      g.setLineDash([])
+      const pos = len * f * f
+      path(c, [pos - 33, -6, pos + 9, 0, pos - 33, 6, pos - 15, 0])
+      oval(milk, pos, 0, 6, 3)
+      g.restore()
+      ring(ink, bx, by, 60, 6)
+      ring(c, bx, by, 60, 4, -PI / 2, -PI / 2 + tau * f)
+      if (wave.charged) ring(milk, bx, by, 64, 2)
+      const k = wave.brace ? 'HOLD' : 'CUT'
+      label(
+        k + (wave.left > 42 ? ' SOON' : ''),
+        bx,
+        by > 497 ? by - 73 : by + 85,
+        18,
+        wave.charged ? milk : c,
+      )
+    }
+    const hit = Math.min(impact, s.t - s.failed)
+    if (duel && hit < 18) {
+      const c = hit === impact ? mint : hot,
+        width = 1 - hit / 18
+      g.save()
+      g.translate(bx, by)
+      g.rotate(Math.atan2(y - by, x - bx))
+      const len = Math.hypot(y - by, x - bx)
+      path(c, [
+        0,
+        0,
+        len * 0.52,
+        -22 * width,
+        len * 0.44,
+        -7 * width,
+        len,
+        0,
+        len * 0.56,
+        19 * width,
+        len * 0.64,
+        6 * width,
+      ])
+      path(milk, [0, 0, len, 0], 9 * width)
+      g.restore()
+    }
+    if (impact < 32 && motion) {
+      const t = impact / 32
+      for (let i = 0; i < 15; i++) {
+        const a = i * 2.4,
+          rad = 20 + t * 112 * (0.7 + 0.3 * cos(17 * i))
+        g.save()
+        g.translate(x + cos(a) * rad, y + sin(a) * rad)
+        g.rotate(a + t * 3)
+        g.scale(1 - t, 1 - t)
+        path(ink, [-6, -6, 19, -3, -4, 9])
+        path(i % 2 ? gold : hot, [-3, -4, 15, -2, -3, 6])
+        g.restore()
+      }
+    }
     if (!s.armor) {
-      const px = s.x - scroll - 47,
+      const px = s.x - scroll - 58,
         py = s.y - 46 + sin(clock * 7) * 6
       const f = Math.min(1, (s.t - s.strike) / 38)
-      companion(x + (px - x) * f, y + (py - y) * f)
+      const age = s.t - s.sortie
+      if (age < 27) {
+        const o = s.map.items[s.quarry]
+        const dx = o.x - scroll,
+          dy = o.y
+        const u = Math.min(1, age / 12),
+          v = Math.max(0, (age - 12) / 15),
+          reach = 1 - v
+        const ax = px + (dx - px) * u * reach,
+          ay = py + (dy - py) * u * reach - 66 * sin(PI * (u + v))
+        if (motion) {
+          path(gold, [px, py, ax, ay, px + 12, py - 12])
+          if (age >= 12)
+            for (let i = 0; i < 10; i++)
+              star(
+                dx + sin(i * 2.4) * v * 80,
+                dy + cos(i * 2.4) * v * 80,
+                10 * reach,
+                i % 2 ? milk : gold,
+              )
+        }
+        companion(ax, ay, true)
+      } else {
+        const u = f * f * (3 - 2 * f)
+        companion(x + (px - x) * u, y + (py - y) * u - 70 * sin(f * PI), true)
+      }
       if (f < 1 && motion)
         for (let j = 0; j < 20; j++)
           star(
@@ -363,95 +309,120 @@ export function renderer(canvas) {
           )
       return
     }
-    const impact = s.t - s.strike
-    if (impact < 14) {
-      const bx = s.x - scroll,
-        by = s.y
-      path('#47f4ff9a', [bx, by, x, y], 13)
-      path(milk, [bx, by, x, y], 4)
-    }
+    if (!duel && impact < 14) path(milk, [bx, by, x, y], 4)
     g.save()
     g.translate(x, y + (motion && impact < 9 ? sin(impact * 3) * 7 : 0))
-    for (let d of [-1, 1]) {
+    const power = wave ? 1 - wave.left / 96 : 0
+    const energy = wave?.brace ? mint : '#ff3656'
+    const beat = motion ? sin(clock * 6) : 0
+    // The outer wing follows the shoulder with a short delay.
+    for (const d of [-1, 1]) {
       g.save()
       g.scale(d, 1)
-      g.rotate(sin(clock * 5) * 0.24 - 0.08)
-      for (let i = 0; i < 4; i++) {
-        g.rotate(0.15)
-        const p = 90 - i * 13
-        path(ink, [15, -6, p, -57, p - 9, -22, 22, 13])
-        path(i === 0 ? '#fd8454' : '#515182', [17, -6, p - 4, -51, p - 13, -25, 24, 10])
-        path('#1d1638', [22, -1, p - 10, -37, 23, 9])
-        path('#ffc052', [24, -9, p - 5, -48, 39, -14])
-      }
+      g.translate(17, -15)
+      g.rotate(-0.35 + beat * 0.25 + power ** 3 * 0.88 - heave)
+      path(ink, [0, 12, 5, -19, 33, -25, 42, -14, 31, 6, 15, 11])
+      path('#665044', [2, 4, 9, -15, 33, -21, 24, -3])
+      path('#fc815d', [9, -15, 33, -21, 15, -10])
+      g.translate(28, -10)
+      g.rotate(0.23 + (motion ? sin(clock * 6 - 0.76) * 0.34 : 0))
+      if (atlas.naturalWidth) g.drawImage(atlas, 384, 385, 384, 382, -9, -34, 85, 85)
+      else path(gold, [-4, -7, 66, -29, 52, 0, 4, 15])
+      g.restore()
+      g.save()
+      g.scale(d, 1)
+      g.translate(26, 10)
+      g.rotate(beat * 0.1 + 0.32 * power)
+      path(ink, [-6, -8, 14, -4, 11, 20, -6, 35, 0, 11])
+      path('#8b552b', [-1, -5, 10, 0, 8, 17, -2, 27, 4, 8])
+      path(gold, [9, 4, 8, 16, -2, 27])
       g.restore()
     }
-    path(ink, [-36, -24, -25, -38, 0, -24, 27, -38, 37, -24, 26, 25, 0, 47, -27, 24])
-    oval('#59214d', 0, 0, 32)
-    oval('#110f34', 0, 0, 26)
-    companion(0, 1)
-    for (let j = -1; j < 2; j++) path('#adaaff99', [j * 13, -22, j * 13, 21], 2)
-    ring(impact < 10 ? milk : hot, 0, 0, 27, 4)
+    oval(ink, 0, 0, 34, 39)
+    oval('#9f7440', 0, 0, 31, 33)
+    oval('#16242d', 0, 0, 26)
+    companion(0, 3, false)
+    for (let j = -1; j < 2; j++) path('#ffe8aa99', [j * 14, -22, j * 14, 21], 2)
+    ring(impact < 10 ? milk : energy, 0, 0, 27, 3)
+    if (wave) ring(energy, 0, 0, 31, 2, -PI / 2, -PI / 2 + tau * power)
+    g.save()
+    g.translate(-3 + beat * 2, -47 + power * 7)
+    g.rotate(0.09 * sin(clock * 3) - 0.15)
+    if (atlas.naturalWidth) g.drawImage(atlas, 0, 0, 382, 382, -44, -44, 88, 88)
+    else oval(ink, 0, 0, 30)
+    for (const d of [-1, 1]) {
+      const r = power * 9 + Math.max(0, 1 - impact / 10) * 13
+      if (r > 0) {
+        oval(wave?.brace ? '#21ffe9aa' : '#ff340099', d * 12, 4, 4 + r, 3 + r * 0.6)
+        oval(milk, d * 12, 4, 2 + r * 0.3, 1 + r * 0.15)
+      }
+    }
+    g.restore()
     for (let i = 0; i < 4; i++) {
       rect(ink, -39 + i * 20, 50, 20, 11)
-      rect(i < s.armor ? hot : '#513659', -37 + i * 20, 52, 16, 7)
+      rect(i < s.armor ? hot : '#534333', -37 + i * 20, 52, 16, 7)
     }
     g.restore()
   }
-  function companion(x, y) {
-    oval(gold, x, y, 16, 14)
-    path(mint, [x - 1, y - 12, x + 5, y - 21, x + 10, y - 20, x + 3, y - 12])
-    oval(ink, x - 7, y - 1, 2, 4)
-    oval(ink, x + 5, y - 1, 2, 4)
-    path('#ff6321', [x - 6, y + 4, x + 4, y + 4, x - 1, y + 9])
-    for (const d of [-1, 1]) oval('#fff1a9', x + d * 15, y + 4, 8, 4, d * sin(clock * 19) * 0.8)
+  function companion(x, y, free) {
+    g.save()
+    g.translate(x, y)
+    if (free) {
+      g.scale(-1, 1)
+      const flap = sin(clock * 23)
+      g.rotate(0.16 * flap)
+      g.save()
+      g.rotate(-0.4 + flap * 0.78)
+      path('#ed9728', [0, 2, 26, -12, 20, -3, 26, -5, 16, 6, 3, 10])
+      path('#ffe6a0', [2, 0, 25, -11, 13, 0])
+      g.restore()
+    }
+    if (atlas.naturalWidth) g.drawImage(atlas, 0, 385, 379, 380, -24, -22, 47, 47)
+    else oval(gold, 0, 0, 13)
+    g.restore()
   }
   function atmosphere(s, motion) {
-    const dark = Math.min(0.55, s.t / 3100)
+    const eclipse =
+      s.map.version < 3
+        ? 0
+        : Math.min(1, Math.max(0, (s.t - 705) / 140)) *
+          (s.armor ? 1 : Math.max(0, 1 - Math.max(0, s.t - s.strike - 10) / 50))
+    const dark = Math.min(0.22, s.t / 3500) + eclipse * 0.4
     g.save()
     g.globalAlpha = dark
-    rect(fade(0, 0, 632, '#09185b', '#4b196f'), 0, -300, w, h + 600)
+    rect(fade(0, 0, 632, '#021824', '#123339'), 0, -300, w, h + 600)
     g.restore()
     for (let i = 0; i < 5; i++) {
       const v = w + 150 - ((s.x * 0.25 + 170 * i) % (w + 260)),
         y = 244 + sin(i * 56) * 46
       const flap = motion ? sin(clock * 8 + i) * 5 : 1
       path(
-        '#311b46aa',
+        '#080f19c4',
         [v - 7, y + flap, v - 3, y - 2, v, y + 1, v + 4, y - 2, v + 8, y + flap],
         1.5,
       )
     }
-    if (s.dash && motion) {
-      const f = s.dash / 25
+    if (eclipse > 0 && motion) {
       g.save()
-      g.globalAlpha = 0.42 * f
-      for (let i = 0; i < 12; i++) {
-        const x = w * (i / 12),
-          z = 30 + sin(i * 23) * 24
-        path(milk, [x, 65, x + 17, 65, x * 0.85, 65 + z])
-        path(milk, [x, 623, x + 24, 623, x * 0.76, 625 - z])
+      g.globalAlpha = eclipse * 0.36
+      for (let i = 0; i < 65; i++) {
+        const x = w + 70 - ((i * 173 + clock * (384 + i)) % (w + 100)),
+          y = ((i * 63 + clock * (688 + i)) % 700) - 45
+        path('#e4cdff', [x, y, x - 8, y + 14], 0.9)
       }
       g.restore()
     }
   }
-
   function drone(x, y) {
-    const a = sin(clock * 9) * 3
     g.save()
-    g.translate(x, y + a)
-    for (const d of [-1, 1]) {
-      path(ink, [0, 5, d * 20, -10, d * 26, -7, d * 19, 10, 0, 13])
-      path('#ff3456', [d * 9, 0, d * 22, -7, d * 18, 6])
-      oval(ink, d * 21, -10, 12, 2)
-      oval('#ff9093', d * 21, -11, 10, 1)
-    }
-    oval(ink, 0, 0, 16, 15)
-    oval('#a22552', 0, -3, 13, 10)
-    oval(ink, 0, 1, 13, 8)
-    oval('#ff002d', 0, 1, 10, 5)
-    oval('#fff9c5', 0, 1, 6, 2)
-    path('#ffeea6', [-12, 12, -7, 20, -5, 11, 7, 11, 8, 20, 13, 11])
+    g.translate(x, y + sin(clock * 9) * 3)
+    g.rotate(0.16 * sin(clock * 5 + x * 0.01))
+    if (atlas.naturalWidth) g.drawImage(atlas, 384, 0, 384, 382, -38, -37, 76, 76)
+    else oval(ink, 0, 0, 22)
+    const glow = sin(clock * 10) * 2 + 6
+    oval('#ff3c185a', 0, 2, glow + 6)
+    oval(hot, 0, 2, glow)
+    oval('#fff5b8', 0, 2, glow * 0.45)
     g.restore()
   }
   function burst(s, event) {
@@ -470,7 +441,7 @@ export function renderer(canvas) {
     }
   }
   function draw(s, ghost, dt, color, motion, friend) {
-    clock += dt
+    if (motion) clock += dt
     g.clearRect(0, 0, w, h)
     g.save()
     const offset = (h - 750) / 2
@@ -478,9 +449,29 @@ export function renderer(canvas) {
     scroll = s.x - Math.min(w * 0.278, 300)
     const focus = target(s)
     atmosphere(s, motion)
-    city(scroll)
     waterfront(s, motion)
-    guard(s, motion)
+    const rig = pose(s, motion, clock)
+    const wave = attack(s)
+    const intro = motion ? Math.max(0, 1 - s.t / 23) ** 2 : 0
+    const heroScale = 1.12 + intro * 1.2
+    const heroX = s.x - scroll + intro * (w * 0.46 - (s.x - scroll))
+    const heroY = s.y - intro * 12
+    if (intro) {
+      const edge = heroX + 38 * heroScale,
+        floor = heroY + heroScale * 36
+      g.save()
+      g.globalAlpha = Math.min(1, intro * 2)
+      path(ink, [0, floor, edge, floor, edge - 9, floor + 34, 0, floor + 112])
+      path('#704633', [0, floor, edge, floor, edge - 5, floor + 18, 0, floor + 42])
+      path('#d18d41', [0, floor, edge, floor, edge - 1, floor + 3, 0, floor + 6])
+      for (let j = 0; j < 6; j++) oval('#281e19', edge - j * 45 - 15, floor + 10 + j, 3)
+      g.restore()
+    }
+    if (motion) {
+      const kick = Math.min(s.t - s.punched, s.t - s.wounded, s.t - s.strike)
+      const drift = kick < 12 ? Math.sin(kick * 1.75) * (1 - kick / 12) * 4 : 0
+      g.translate(drift, drift * 0.45)
+    }
     if (motion) {
       for (let i = 0; i < 18; i++) {
         const xx = w - ((i * 191 + clock * 25 + scroll * 0.25) % w),
@@ -491,10 +482,8 @@ export function renderer(canvas) {
     if (s.hook >= 0) {
       const a = s.map.hooks[s.hook],
         c = ready(s) ? gold : mint
-      const tilt = Math.atan2(s.vy, s.vx) * 0.43 - (s.dash ? 0.25 : 0),
-        reach = (a.x - s.x) * 0.12 + 18
-      const handX = s.x + cos(tilt) * reach + sin(tilt) * 30,
-        handY = s.y + sin(tilt) * reach - cos(tilt) * 30
+      const handX = heroX + scroll + rig.key[2] * heroScale,
+        handY = heroY + rig.key[3] * heroScale
       path(ink, [a.x - scroll, a.y, handX - scroll, handY], 6)
       path(c, [a.x - scroll, a.y, handX - scroll, handY], 3)
       if (motion)
@@ -522,9 +511,10 @@ export function renderer(canvas) {
         return
       }
       const y = o.y + 3 * sin(i + clock * 5)
-      oval('#ffeba854', x, y, 15)
-      path(ink, [x, y - 13, x + 10, y, x, y + 13, x - 10, y])
-      path(gold, [x, y - 10, x + 7, y, x, y + 10, x - 7, y])
+      oval('#ffbe422f', x, y, 15)
+      path('#713919', [x, y - 13, x + 8, y, x, y + 13, x - 8, y])
+      path(gold, [x, y - 12, x + 7, y, x, y + 12, x - 7, y])
+      path('#c4611c', [x, y - 12, x + 7, y, x, y + 9])
       path('#fffadc', [x, y - 10, x, y + 3, x - 7, y])
     })
     // The beacon retires on release. Its target must remain until landing.
@@ -532,6 +522,7 @@ export function renderer(canvas) {
       const flying = s.dive && s.used === a.i
       if (flying || (fork(s, a.i) && (s.hook === a.i || s.used < a.i))) portal(s, a)
     }
+    guard(s, motion)
     if (ghost && !ghost.ended) {
       const x = ghost.x - scroll,
         y = ghost.y
@@ -562,20 +553,45 @@ export function renderer(canvas) {
         path(
           s.dash ? milk : color,
           [a.x - scroll, a.y, b.x - scroll, b.y],
-          (s.dash ? 21 : 6) * (1 - i / trail.length),
+          (s.dash ? 10 : 3) * (1 - i / trail.length),
         )
       }
       g.globalAlpha = 1
     }
     g.save()
-    g.translate(x, s.y)
-    if (s.guard && s.t % 8 < 4) g.globalAlpha = 0.43
-    if (s.dash) {
-      const angle = clock * 12
-      ring(mint, 0, 0, 44, 5, angle, angle + 4)
-      ring(milk, 0, 0, 38, 2, -angle, -angle + 4)
+    g.translate(heroX, heroY)
+    g.scale(heroScale, heroScale)
+    if (s.guard && motion && s.t - s.wounded > 12 && s.t % 8 < 3) g.globalAlpha = 0.55
+    if (motion && (s.dash || s.flip)) {
+      const age = s.t - s.fired
+      const turn = s.flip ? 22 - s.flip : age
+      const cut = s.flip || s.bull || s.t - s.punched < 10
+      const n = cut ? turn : age * 1.32
+      if (n < 22) {
+        g.save()
+        g.rotate(cut ? -2.7 + n * 0.205 : -0.7)
+        const sweep = cut ? 3.56 : 1.95
+        const brush = (radius, weight, color) => {
+          const p = []
+          for (let i = 0; i < 36; i++) {
+            const f = i / 35,
+              a = f * sweep
+            const r = radius + weight * sin(PI * f) * Math.min(1, (22 - n) / 8)
+            p.push(cos(a) * r, sin(a) * r)
+          }
+          for (let i = 35; i >= 0; i--) {
+            const a = (i * sweep) / 35
+            p.push(cos(a) * radius, sin(a) * radius)
+          }
+          path(color, p)
+        }
+        brush(39, 13, cut ? gold : mint)
+        brush(41, 7, milk)
+        brush(56, 2, milk)
+        g.restore()
+      }
     }
-    cat(s, color, motion)
+    cat(s, color, motion, rig)
     g.restore()
     if (diveWindow(s)) {
       const x2 = s.map.hooks[s.hook].x + 20 - scroll
@@ -584,10 +600,10 @@ export function renderer(canvas) {
         oval('#ffcefd', x + (x2 - x) * p, s.y + (525 - s.y) * p * p, 2 + i * 0.36)
       }
     }
-    if (s.hook >= 0 && ready(s)) {
+    if (s.hook >= 0 && ready(s) && !wave) {
       const remain = (54 + s.map.hooks[s.hook].x - s.x) / 90
-      ring(gold, x, s.y, 39, 3, -PI / 2, -PI / 2 + tau * remain)
-      if (Math.abs(remain - 0.5) < 0.14) ring(milk, x, s.y, 43, 2)
+      ring(gold, x, s.y, 60, 3, -PI / 2, -PI / 2 + tau * remain)
+      if (Math.abs(remain - 0.5) < 0.14) ring(milk, x, s.y, 64, 2)
     }
     if (motion)
       for (let i = sparks.length - 1; i >= 0; i--) {
@@ -610,8 +626,8 @@ export function renderer(canvas) {
       g.save()
       try {
         g.clearRect(0, 0, surface.width, surface.height)
-        g.translate(353, 198 + 8 * sin(t * 3))
-        g.scale(3.92, 3.92)
+        g.translate(353, 212 + 8 * sin(t * 3))
+        g.scale(3.38, 3.38)
         g.lineJoin = g.lineCap = 'round'
         cat(
           { t: t * 60 + 1, x: 0, y: 0, hook: -1, vy: 24 * sin(t * 3), vx: 170, armor: 4 },

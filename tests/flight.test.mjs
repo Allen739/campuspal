@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { start, tick, course, ready, points, encode, decode, END } from '../play/flight.mjs'
+import { start, tick, course, ready, points, encode, decode, END, attack } from '../play/flight.mjs'
 test('the same moves reproduce collisions, score and finish tick over 100 courses', () => {
   for (let id = 1; id <= 100; id++) {
     const s = start(course(id))
@@ -75,4 +75,59 @@ test('legacy challenges never offer a pink exit', async () => {
   const old = encode(s, 'Mango')
   assert.equal(old[0], '1')
   assert.equal(decode(old).score, points(s))
+})
+
+test('old links still play by the original shield and physics rules', () => {
+  for (const v of [1, 2]) {
+    const s = start(course(42, v))
+    while (!s.ended) {
+      assert.equal(attack(s), null)
+      tick(s, !ready(s))
+    }
+    assert.equal(s.armor, 0)
+    assert.equal(decode(encode(s, 'Kito')).score, 22456)
+  }
+})
+test('gold alone cannot beat the guard, one missed return can be recovered', () => {
+  for (const seed of [1, 2, 17, 42]) {
+    const auto = start(course(seed))
+    while (!auto.ended) tick(auto, !ready(auto))
+    assert.ok(auto.armor > 0)
+    const s = start(course(seed))
+    while (!s.ended) {
+      const a = attack(s)
+      tick(s, a && a.left <= 30 ? (s.t < 901 ? !a.brace : a.brace) : !ready(s))
+    }
+    assert.ok(s.hp > 0)
+    assert.equal(s.armor, 0)
+    assert.equal(s.failed, 900)
+    assert.equal(s.strike, 2040)
+  }
+})
+test('a last instant switch fails, twelve ticks of clean input reflect the shot', () => {
+  for (const lead of [11, 12]) {
+    const s = start(course(11))
+    while (s.t < 901) tick(s, s.t < 900 - lead)
+    assert.equal(s.armor, lead === 12 ? 3 : 4)
+  }
+})
+test('a freed Mango can intercept a drone once per sortie and replay the run', () => {
+  for (let seed = 1; seed <= 24; seed++) {
+    const s = start(course(seed)),
+      struck = new Set()
+    while (!s.ended) {
+      const a = attack(s)
+      tick(s, a && a.left <= 29 ? a.brace : s.hook < 0 || s.x - s.map.hooks[s.hook].x < 8)
+      if (s.events.includes('assist')) {
+        assert.equal(s.armor, 0)
+        assert.ok(s.hit.has(s.quarry))
+        assert.ok(s.map.items[s.quarry].drone)
+        assert.ok(!struck.has(s.quarry))
+        struck.add(s.quarry)
+      }
+    }
+    assert.ok(s.assists > 0)
+    assert.equal(s.assists, struck.size)
+    assert.equal(decode(encode(s, 'Kito')).score, points(s))
+  }
 })

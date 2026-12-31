@@ -20,6 +20,10 @@ for (const f of [
   'sky.js',
   'sky.css',
   'harbor.webp',
+  'wordmark.svg',
+  'watch.webp',
+  'warden.webp',
+  'gear.webp',
   'kito.webp',
   'faces.webp',
   'game.js',
@@ -40,11 +44,11 @@ if (!existsSync('android')) run('add', 'android')
 run('sync', 'android')
 const dir = 'android/app/src/main/res/'
 const patch = (file, rx, repl) => writeFileSync(file, readFileSync(file, 'utf8').replace(rx, repl))
-patch('android/app/build.gradle', /versionCode [0-9]+/, 'versionCode 5')
-patch('android/app/build.gradle', /versionName "[^"]+"/, 'versionName "2.0.0-preview.5"')
-patch(dir + 'values/ic_launcher_background.xml', /#[A-Fa-f0-9]{6}/, '#371B5B')
+patch('android/app/build.gradle', /versionCode [0-9]+/, 'versionCode 6')
+patch('android/app/build.gradle', /versionName "[^"]+"/, 'versionName "2.0.0-preview.6"')
+patch(dir + 'values/ic_launcher_background.xml', /#[A-Fa-f0-9]{6}/, '#0C1D26')
 const art = readFileSync('../play/kito.webp')
-const src = await sharp(art).flatten({ background: '#371b5b' }).png().toBuffer()
+const src = await sharp(art).flatten({ background: '#0c1d26' }).png().toBuffer()
 const icon = (buffer, n) => sharp(buffer).resize(n, n).png().toBuffer()
 for (const [d, k] of Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 })) {
   const base = dir + 'mipmap-' + d + '/ic_launcher'
@@ -60,7 +64,7 @@ for (const d of readdirSync(dir).filter((x) => x.startsWith('drawable'))) {
   const file = dir + d + '/splash.png'
   if (!existsSync(file)) continue
   const { width, height } = await sharp(file).metadata()
-  await sharp({ create: { width, height, channels: 4, background: '#371b5b' } })
+  await sharp({ create: { width, height, channels: 4, background: '#0c1d26' } })
     .composite([{ input: await icon(art, Math.round(Math.min(width, height) * 0.32)) }])
     .png()
     .toFile(file)
