@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <title>CampusPal · Echo Run</title>
+    <meta
+      name="description"
+      content="Run the pier three times. Your last route becomes a trap. Steal back a gem and dare a friend to beat your line."
+    />
+    <meta name="theme-color" content="#26bffe" />
+    <link rel="icon" href="pal.svg" type="image/svg+xml" />
+    <link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="echo.css" />
+    <script>
+      if (location.hash.startsWith('#s=')) location.replace('./sabotage.html' + location.hash)
+    </script>
+  </head>
+  <body>
+    <canvas aria-hidden="true"></canvas>
+    <main>
+      <section>
+        <h2>CampusPal</h2>
+        Opening the pier…
+        <p><a href="./sabotage.html">Play Sabotage in 2D</a></p>
+      </section>
+    </main>
+    <script type="module" src="echo.js"></script>
+  </body>
+</html>
